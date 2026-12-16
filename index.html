@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>새싹 반편성 마법사 🌱</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Jua"', 'sans-serif'],
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #F4F8FB;
+      background-image: radial-gradient(#DCEBF7 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .font-display {
+      font-family: 'Jua', sans-serif;
+    }
+    .student-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .student-card:hover {
+      transform: translateY(-2px);
+    }
+    .student-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+    .class-dropzone.drag-over {
+      background-color: #EFF6FF !important;
+      border-color: #60A5FA !important;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+    }
+    .student-selected {
+      border-color: #F59E0B !important;
+      background-color: #FFFBEB !important;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+    }
+    .prev-class-highlight {
+      background-color: #FEF3C7 !important;
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45);
+    }
+    .prev-class-dimmed {
+      opacity: 0.32;
+    }
+    .tag-dimmed {
+      opacity: 0.22;
+      filter: grayscale(40%);
+    }
+    .tag-hl-violence {
+      background-color: #FEF2F2 !important;
+      border-color: #DC2626 !important;
+      box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.45);
+    }
+    .tag-hl-special {
+      background-color: #ECFDF5 !important;
+      border-color: #059669 !important;
+      box-shadow: 0 0 0 2.5px rgba(5, 150, 105, 0.45);
+    }
+    .tag-hl-behavior {
+      background-color: #FEFCE8 !important;
+      border-color: #D97706 !important;
+      box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.5);
+    }
+    .tag-hl-basic {
+      background-color: #FFF7ED !important;
+      border-color: #EA580C !important;
+      box-shadow: 0 0 0 2.5px rgba(234, 88, 12, 0.45);
+    }
+    .tag-hl-homonym {
+      background-color: #EFF6FF !important;
+      border-color: #2563EB !important;
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.45);
+    }
+    .tag-hl-twin {
+      background-color: #FAF5FF !important;
+      border-color: #9333EA !important;
+      box-shadow: 0 0 0 2.5px rgba(147, 51, 234, 0.45);
+    }
+    .tag-hl-transfer {
+      background-color: #F1F5F9 !important;
+      border-color: #1E293B !important;
+      box-shadow: 0 0 0 2.5px rgba(30, 41, 59, 0.45);
+    }
+    .matrix-table th, .matrix-table td {
+      vertical-align: top;
+    }
+    .matrix-cell-drop.drag-over {
+      background-color: #DBEAFE !important;
+      outline: 2px dashed #3B82F6;
+      outline-offset: -2px;
+    }
+    .matrix-fit-screen {
+      table-layout: fixed;
+      width: 100%;
+    }
+    .matrix-fit-screen .fit-prev-col {
+      width: 50px !important;
+      min-width: 50px !important;
+      padding: 4px 2px !important;
+    }
+    .matrix-fit-screen .fit-prev-title {
+      font-size: 11px !important;
+      white-space: nowrap;
+    }
+    .matrix-fit-screen .fit-header-cell {
+      padding: 3px 2px !important;
+    }
+    .matrix-fit-screen .fit-class-title {
+      font-size: 12px !important;
+      white-space: nowrap;
+    }
+    .matrix-fit-screen .fit-cell {
+      padding: 2px !important;
+    }
+    .matrix-fit-screen .fit-card {
+      padding: 2px 1px !important;
+      border-radius: 5px !important;
+    }
+    .matrix-fit-screen .fit-name-row {
+      flex-direction: column;
+      align-items: center;
+      gap: 0 !important;
+    }
+    .matrix-fit-screen .fit-name {
+      font-size: 9.5px !important;
+      line-height: 1.15 !important;
+      white-space: nowrap;
+      letter-spacing: -0.05em;
+    }
+    .matrix-fit-screen .fit-rank {
+      font-size: 7.5px !important;
+      line-height: 1.1 !important;
+      white-space: nowrap;
+      letter-spacing: -0.04em;
+    }
+    .matrix-fit-screen .fit-badge {
+      font-size: 7.5px !important;
+      padding: 0 2px !important;
+      line-height: 1.25 !important;
+      white-space: nowrap;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @media print {
+      body {
+        background: white !important;
+        background-image: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+      .class-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+      }
+      .student-list-scroll {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #matrix-view-container {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-700 min-h-screen pb-16">
+
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div id="gas-loading" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-3xl px-7 py-5 shadow-xl flex items-center gap-3 border border-sky-100">
+      <div class="w-6 h-6 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+      <span id="gas-loading-text" class="font-bold text-slate-700 text-sm">구글 스프레드시트와 통신 중...</span>
+    </div>
+  </div>
+
+  <header class="bg-white/90 backdrop-blur-md border-b border-sky-100 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-[1920px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-300 to-sky-400 flex items-center justify-center text-2xl shadow-sm">
+          🌱
+        </div>
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl text-slate-800 tracking-wide flex items-center gap-2">
+            새싹 반편성 마법사
+            <span id="env-badge" class="text-xs font-sans font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">웹 &amp; 시트 연동</span>
+          </h1>
+          <p id="env-status-text" class="text-xs text-slate-500">브라우저 엑셀 작업 및 구글 시트 연동 지원 🔒</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-toggle-setup" onclick="toggleSetupPanel()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition shadow-sm">
+          <span id="setup-toggle-icon">🔼</span>
+          <span id="setup-toggle-label">설정 접기</span>
+        </button>
+
+        <button id="btn-toggle-privacy" onclick="togglePrivacyMode()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition shadow-sm">
+          <span id="privacy-icon">👁️</span>
+          <span id="privacy-label">민감정보 표시중</span>
+        </button>
+
+        <button onclick="saveDraftToLocal()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500 hover:bg-indigo-600 text-white transition shadow-sm">
+          💾 임시저장
+        </button>
+
+        <button onclick="openSheetSaveModal()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-500 hover:bg-teal-600 text-white transition shadow-sm">
+          ☁️ 시트에 저장
+        </button>
+
+        <button onclick="openExportModal()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition shadow-sm">
+          📥 엑셀 저장
+        </button>
+
+        <button onclick="window.print()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-sm">
+          🖨️ 인쇄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1920px] mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <section id="setup-section" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sky-100 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-3 border-b lg:border-b-0 lg:border-r border-slate-100 pb-5 lg:pb-0 lg:pr-6">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 class="font-display text-xl text-slate-800 flex items-center gap-2">
+                <span>📂</span> 1단계: 자료 준비
+              </h2>
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-bold">
+                <button id="tab-mode-new" type="button" onclick="setImportTab('new')"
+                  class="px-2.5 py-1 rounded-lg bg-white text-sky-700 shadow-sm transition">
+                  새 명단 준비
+                </button>
+                <button id="tab-mode-existing" type="button" onclick="setImportTab('existing')"
+                  class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-800 transition">
+                  📥 기존 반편성 불러오기
+                </button>
+              </div>
+            </div>
+
+            <!-- 새 명단 준비 패널 -->
+            <div id="panel-import-new" class="space-y-3">
+              <p class="text-xs text-slate-500">
+                구글 시트('학생명단')나 엑셀/CSV 명단을 불러와 새로 반편성을 실행합니다.
+              </p>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="loadFromGoogleSheet()"
+                  class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+                  📊 구글 시트 불러오기
+                </button>
+                <button onclick="createGoogleSheetTemplate()"
+                  class="py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+                  📝 시트 양식 생성
+                </button>
+              </div>
+
+              <label for="file-upload"
+                class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-sky-300 rounded-2xl bg-sky-50/50 hover:bg-sky-50 cursor-pointer transition group">
+                <div class="text-xl mb-0.5 group-hover:scale-110 transition">📄</div>
+                <p class="text-xs sm:text-sm font-semibold text-sky-700">학생 명단 엑셀 / CSV 업로드</p>
+                <p id="uploaded-filename" class="text-xs text-slate-400 mt-0.5">현재 불러온 학생: 0명</p>
+                <input id="file-upload" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
+              </label>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="generateMockData()"
+                  class="flex-1 py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+                  ✨ 테스트 (8반→200명)
+                </button>
+                <button onclick="downloadSampleExcel()"
+                  class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+                  📋 명단 양식
+                </button>
+                <button onclick="openAddStudentModal()"
+                  class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+                  ➕ 학생 추가
+                </button>
+              </div>
+            </div>
+
+            <!-- 기존 반편성 자료 불러오기 패널 -->
+            <div id="panel-import-existing" class="hidden space-y-3">
+              <p class="text-xs text-slate-500">
+                이전에 저장한 <strong class="text-slate-700">교사용 상세본·게시용 명단 엑셀</strong> 또는 <strong class="text-slate-700">구글 시트 결과</strong>를 불러와 배정 상태를 복원·수정합니다.
+              </p>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="loadAssignedFromGoogleSheet()"
+                  class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+                  ☁️ 시트 기존편성 불러오기
+                </button>
+                <button onclick="downloadSampleAssignedExcel()"
+                  class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1">
+                  📋 기존편성 샘플
+                </button>
+              </div>
+
+              <label for="assigned-file-upload"
+                class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-indigo-300 rounded-2xl bg-indigo-50/50 hover:bg-indigo-50 cursor-pointer transition group">
+                <div class="text-xl mb-0.5 group-hover:scale-110 transition">🗂️</div>
+                <p class="text-xs sm:text-sm font-semibold text-indigo-700">기존 반편성 결과 엑셀 / CSV 업로드</p>
+                <p id="assigned-filename" class="text-xs text-slate-400 mt-0.5">'진급 반' 컬럼 또는 반별 시트(가반/1반 등) 자동 인식</p>
+                <input id="assigned-file-upload" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleAssignedFileUpload(event)" />
+              </label>
+
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-700">💾 브라우저 임시저장</div>
+                  <div id="local-draft-status" class="text-[11px] text-slate-500 truncate">저장된 작업 내역 없음</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="loadDraftFromLocal()"
+                    class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold transition">
+                    이어하기
+                  </button>
+                  <button type="button" onclick="clearDraftFromLocal()"
+                    class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs font-bold transition">
+                    삭제
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 class="font-display text-xl text-slate-800 flex items-center gap-2">
+                <span>🎨</span> 2단계: 진급 반편성 설정
+              </h2>
+              <span class="text-xs bg-sky-50 text-sky-700 px-3 py-1 rounded-full font-medium border border-sky-100">
+                💡 1반 1등→가, 2등→나 / 2반 1등→나, 2등→다 (남녀별)
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+              <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between">
+                <div>
+                  <label for="target-class-count" class="block text-xs font-bold text-slate-600">목표 반 개수 (진급)</label>
+                  <span class="text-[11px] text-slate-400">8반 → 10반 증설 가능!</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="adjustClassCount(-1)" class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-600">-</button>
+                  <input id="target-class-count" type="number" min="2" max="20" value="10"
+                    class="w-12 text-center font-bold text-lg text-sky-700 bg-white border border-sky-200 rounded-xl py-1 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+                  <button onclick="adjustClassCount(1)" class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-600">+</button>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between">
+                <div>
+                  <label for="naming-style" class="block text-xs font-bold text-slate-600">진급 반 이름 표기</label>
+                  <span class="text-[11px] text-slate-400">가/나/다 또는 숫자반</span>
+                </div>
+                <select id="naming-style" onchange="handleNamingStyleChange()"
+                  class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+                  <option value="korean" selected>가반, 나반, 다반...</option>
+                  <option value="number">1반, 2반, 3반...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-rose-50/70 border border-rose-100 cursor-pointer hover:bg-rose-50 transition">
+                <input id="opt-separate" type="checkbox" checked onchange="onRuleOptionChanged()" class="w-4 h-4 accent-rose-500 rounded" />
+                <span class="font-medium text-rose-900 text-xs sm:text-sm">🚫 학폭·분리 지정 학생 절대 분리</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 cursor-pointer hover:bg-purple-50 transition">
+                <input id="opt-homonym" type="checkbox" checked onchange="onRuleOptionChanged()" class="w-4 h-4 accent-purple-500 rounded" />
+                <span class="font-medium text-purple-900 text-xs sm:text-sm">👯 동명이인 다른 반 배정</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 cursor-pointer hover:bg-emerald-50 transition">
+                <input id="opt-balance-special" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
+                <span class="font-medium text-emerald-900 text-xs sm:text-sm">⚖️ 특수·문제행동·기초학력 균등 분산</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-100 cursor-pointer hover:bg-amber-50 transition">
+                <input id="opt-special-reduce" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" />
+                <span class="font-medium text-amber-900 text-xs sm:text-sm">💛 특수학생 배정 반 총원 1명 감축 고려</span>
+              </label>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 cursor-pointer hover:bg-sky-50 transition sm:col-span-2">
+                <input id="opt-even-count" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+                <span class="font-medium text-sky-900 text-xs sm:text-sm">📊 진급학급 학생 수 평균 수렴 (모든 반 총원 편차 1명 이내 균등 맞춤)</span>
+              </label>
+            </div>
+          </div>
+
+          <button onclick="runClassAssignment()"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-500 hover:to-indigo-600 text-white font-display text-xl tracking-wide shadow-md hover:shadow-lg transform active:scale-[0.99] transition flex items-center justify-center gap-2">
+            <span>🪄</span> 교차 순환 반편성 실행하기!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="alert-banner" class="hidden rounded-2xl p-4 border-2 shadow-sm"></section>
+
+    <section id="dashboard-section" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-sky-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-display text-xl text-slate-800 flex items-center gap-2">
+            <span>📊</span> 반별 배정 현황 한눈에 보기
+          </h2>
+          <span id="avg-size-badge" class="text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-1 rounded-full"></span>
+          <span id="loaded-source-badge" class="hidden text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-full"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 no-print">
+          <button onclick="balanceSizesToAverageAction()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-sm transition active:scale-95">
+            ⚖️ 인원 평균 맞추기
+          </button>
+          <span class="inline-flex items-center gap-1 bg-sky-50 text-sky-700 px-2.5 py-1 rounded-full font-medium">
+            👆 팁: 학생을 드래그해서 옮기거나, 두 학생을 차례로 클릭해 맞바꿀 수 있어요!
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-100">
+        <table class="w-full text-xs sm:text-sm text-center border-collapse">
+          <thead>
+            <tr class="bg-sky-50/80 text-slate-700 border-b border-sky-100">
+              <th class="py-2.5 px-3 font-bold">진급 반</th>
+              <th class="py-2.5 px-2 font-bold">총원</th>
+              <th class="py-2.5 px-2 font-bold text-sky-700">남</th>
+              <th class="py-2.5 px-2 font-bold text-rose-600">여</th>
+              <th class="py-2.5 px-2 font-bold text-emerald-700 privacy-col">특수</th>
+              <th class="py-2.5 px-2 font-bold text-amber-700 privacy-col">문제행동</th>
+              <th class="py-2.5 px-2 font-bold text-orange-700 privacy-col">기초학력</th>
+              <th class="py-2.5 px-2 font-bold text-red-700 privacy-col">학폭</th>
+              <th class="py-2.5 px-2 font-bold text-purple-700 privacy-col">쌍생아</th>
+              <th class="py-2.5 px-2 font-bold text-slate-800 privacy-col">전출예정</th>
+              <th class="py-2.5 px-3 font-bold">상태</th>
+            </tr>
+          </thead>
+          <tbody id="summary-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="classes-section" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-display text-xl text-slate-800 flex items-center gap-2">
+            <span>🏫</span> 반별 한눈에 보기
+          </h2>
+          <div class="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 shadow-sm">
+            <button id="btn-view-matrix" onclick="setViewMode('matrix')"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white transition">
+              📊 이전×진급 매트릭스
+            </button>
+            <button id="btn-view-card" onclick="setViewMode('card')"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
+              🃏 5열 카드 보기
+            </button>
+          </div>
+          <button id="btn-fit-screen" onclick="toggleFitScreen()"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-sky-50 hover:border-sky-300 transition shadow-sm">
+            🖥️ 10반 한 화면 맞춤
+          </button>
+          <span id="prev-highlight-banner" class="hidden text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-full flex items-center gap-1.5">
+            <span id="prev-highlight-text"></span>
+            <button onclick="clearPrevClassHighlight()" class="ml-1 text-amber-900 hover:text-rose-600 font-extrabold">✕</button>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="swap-status-badge" class="hidden text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-xl">
+            🔄 맞바꿀 학생을 한 명 더 클릭하세요!
+          </span>
+          <div class="relative">
+            <input id="search-input" type="text" oninput="renderClasses()" placeholder="🔍 학생 이름 검색..."
+              class="pl-3 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 w-36 sm:w-44" />
+          </div>
+          <select id="sort-select" onchange="renderClasses()"
+            class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+            <option value="prevRank" selected>이전반 등수순</option>
+            <option value="name">가나다순</option>
+            <option value="rank">등수순 (1등부터)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="privacy-item bg-white/90 rounded-2xl px-3.5 py-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-slate-500 mr-1">🎨 표식 안내 (클릭 하이라이트):</span>
+          <button type="button" data-tag-btn="violence" onclick="toggleTagHighlight('violence')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">학폭</button>
+          <button type="button" data-tag-btn="special" onclick="toggleTagHighlight('special')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">특수</button>
+          <button type="button" data-tag-btn="behavior" onclick="toggleTagHighlight('behavior')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-900 font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">문제행동</button>
+          <button type="button" data-tag-btn="basic" onclick="toggleTagHighlight('basic')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-500 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">기초학력</button>
+          <button type="button" data-tag-btn="homonym" onclick="toggleTagHighlight('homonym')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">동명이인</button>
+          <button type="button" data-tag-btn="twin" onclick="toggleTagHighlight('twin')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">쌍생아</button>
+          <button type="button" data-tag-btn="transfer" onclick="toggleTagHighlight('transfer')"
+            class="tag-filter-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold text-[11px] hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">전출예정</button>
+          <button id="btn-clear-tag" type="button" onclick="clearTagHighlight()"
+            class="hidden ml-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-bold text-[11px] transition">✕ 해제</button>
+          <span id="tag-highlight-count" class="hidden text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full"></span>
+        </div>
+        <span class="text-[11px] text-slate-400">표식이나 좌측 이전 반을 클릭하면 해당 학생이 하이라이트됩니다 ✨</span>
+      </div>
+
+      <div id="matrix-view-container" class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-x-auto max-h-[78vh] overflow-y-auto">
+        <table id="matrix-table" class="matrix-table w-full border-collapse text-xs">
+          <thead id="matrix-thead" class="sticky top-0 z-20"></thead>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+
+      <div id="card-view-container" class="hidden flex-col lg:flex-row gap-3 items-start">
+        <aside id="prev-classes-panel" class="w-full lg:w-44 xl:w-48 shrink-0 bg-white rounded-3xl border-2 border-sky-100 shadow-sm p-3 lg:sticky lg:top-20 no-print">
+          <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
+            <h3 class="font-display text-base text-slate-800 flex items-center gap-1.5"><span>🎒</span> 이전 학급</h3>
+            <button id="btn-clear-prev" onclick="clearPrevClassHighlight()"
+              class="hidden text-[11px] font-bold text-rose-500 hover:text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg transition">해제</button>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-2.5 leading-snug">이전 반을 클릭하면 해당 반 학생들이 하이라이트됩니다 ✨</p>
+          <div id="prev-classes-list" class="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-1 gap-1.5"></div>
+        </aside>
+        <div id="classes-grid" class="class-grid flex-1 w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+      </div>
+    </section>
+
+    <section id="empty-state" class="bg-white rounded-3xl p-10 text-center border border-sky-100 shadow-sm">
+      <div class="text-6xl mb-4">🎈</div>
+      <h3 class="font-display text-2xl text-slate-700 mb-2">아직 배정된 반이 없어요!</h3>
+      <p class="text-sm text-slate-500 max-w-lg mx-auto mb-6">
+        명단을 불러와 새로 반편성을 실행하거나,
+        <strong>[📥 기존 반편성 불러오기]</strong> 탭에서 이전에 저장한 엑셀·시트 결과를 불러올 수 있습니다.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="quickStartDemo()"
+          class="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white font-display text-lg shadow-md transition">
+          🚀 8반 → 10반 데모 실행하기
+        </button>
+        <button onclick="focusExistingImport()"
+          class="px-6 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-display text-lg shadow-sm transition">
+          📥 기존 반편성 자료 불러오기
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 구글 시트 저장 모달 -->
+  <div id="sheet-save-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-teal-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl text-slate-800">☁️ 구글 스프레드시트에 저장</h3>
+        <button onclick="closeModal('sheet-save-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">연결된 구글 스프레드시트에 반별 시트와 전체 통합 시트가 자동으로 생성/업데이트됩니다.</p>
+      <div class="space-y-3">
+        <button onclick="saveToGoogleSheet('teacher')"
+          class="w-full p-4 rounded-2xl border-2 border-sky-100 hover:border-sky-400 hover:bg-sky-50/50 text-left transition flex items-start gap-3">
+          <span class="text-2xl">👩‍🏫</span>
+          <div>
+            <div class="font-bold text-slate-800 text-sm">교사용 상세본 시트 저장</div>
+            <div class="text-xs text-slate-500 mt-0.5">등수, 특수, 문제행동, 기초학력, 학폭, 쌍생아 등 전체 기록</div>
+          </div>
+        </button>
+        <button onclick="saveToGoogleSheet('public')"
+          class="w-full p-4 rounded-2xl border-2 border-emerald-100 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition flex items-start gap-3">
+          <span class="text-2xl">📢</span>
+          <div>
+            <div class="font-bold text-slate-800 text-sm">게시용 명단 시트 저장</div>
+            <div class="text-xs text-slate-500 mt-0.5">민감 정보 제외! 진급 반, 번호, 이름, 성별, 기존 반만 저장</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 엑셀 저장 모달 -->
+  <div id="export-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-sky-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl text-slate-800">📥 엑셀 파일로 저장하기</h3>
+        <button onclick="closeModal('export-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">용도에 맞는 버전을 선택해 다운로드하세요. 저장된 파일은 나중에 [기존 반편성 불러오기]로 다시 열 수 있습니다.</p>
+      <div class="space-y-3">
+        <button onclick="exportExcel('teacher')"
+          class="w-full p-4 rounded-2xl border-2 border-sky-100 hover:border-sky-400 hover:bg-sky-50/50 text-left transition flex items-start gap-3">
+          <span class="text-2xl">👩‍🏫</span>
+          <div>
+            <div class="font-bold text-slate-800 text-sm">교사용 상세본 다운로드</div>
+            <div class="text-xs text-slate-500 mt-0.5">등수, 특수, 문제행동, 기초학력, 학폭, 쌍생아, 분리대상, 비고 포함</div>
+          </div>
+        </button>
+        <button onclick="exportExcel('public')"
+          class="w-full p-4 rounded-2xl border-2 border-emerald-100 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition flex items-start gap-3">
+          <span class="text-2xl">📢</span>
+          <div>
+            <div class="font-bold text-slate-800 text-sm">학생·학부모 게시용 다운로드</div>
+            <div class="text-xs text-slate-500 mt-0.5">민감 정보 제거! 진급 반, 출석번호, 이름, 성별, 이전 반만 포함</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 학생 개별 추가 모달 -->
+  <div id="add-student-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-sky-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl text-slate-800">➕ 학생 개별 추가</h3>
+        <button onclick="closeModal('add-student-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      </div>
+      <form id="add-student-form" onsubmit="handleAddStudent(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">이름 *</label>
+            <input type="text" id="new-name" required placeholder="예: 김새싹"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">성별 *</label>
+            <select id="new-gender" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300">
+              <option value="남">남</option>
+              <option value="여">여</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">이전 반 (숫자) *</label>
+            <input type="number" id="new-prevClass" required min="1" max="20" value="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">등수 (남녀별 석차) *</label>
+            <input type="number" id="new-rank" required min="1" max="50" value="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-special" class="accent-amber-500" /> <span class="text-xs font-medium">특수학생</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-behavior" class="accent-orange-500" /> <span class="text-xs font-medium">문제행동</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-basic" class="accent-teal-500" /> <span class="text-xs font-medium">기초학력</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-violence" class="accent-rose-500" /> <span class="text-xs font-medium">학교폭력 관련</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-twin" class="accent-purple-600" /> <span class="text-xs font-medium">쌍생아 (쌍둥이)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 cursor-pointer">
+            <input type="checkbox" id="new-transfer" class="accent-slate-800" /> <span class="text-xs font-medium">전출예정</span>
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">절대 분리 학생 이름 (쉼표로 구분)</label>
+          <input type="text" id="new-separate" placeholder="예: 이철수, 박영희"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">비고 (메모)</label>
+          <input type="text" id="new-memo" placeholder="특이사항 메모"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('add-student-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold">추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 전역 상태 및 상수
+    // ==============================
+    let allStudents = [];
+    let assignedClasses = [];
+    let customClassNames = null; // 기존 반편성 파일에 사용자 정의 반 이름(예: 사랑반, 3-1)이 있을 때 보존
+    let privacyMode = false;
+    let selectedStudentId = null;
+    let draggedStudentId = null;
+    let selectedPrevClass = null;
+    let selectedTagFilter = null;
+    let setupCollapsed = false;
+    let viewMode = 'matrix';
+    let fitScreen = false;
+
+    const DRAFT_STORAGE_KEY = 'saessak_class_wizard_draft_v1';
+    const KOREAN_CLASSES = ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하', '거', '너', '더', '러', '머', '버'];
+    const PASTEL_THEMES = [
+      { header: 'bg-sky-100 text-sky-900 border-sky-200', badge: 'bg-sky-500 text-white', icon: '☁️' },
+      { header: 'bg-emerald-100 text-emerald-900 border-emerald-200', badge: 'bg-emerald-500 text-white', icon: '🍀' },
+      { header: 'bg-amber-100 text-amber-900 border-amber-200', badge: 'bg-amber-500 text-white', icon: '🌻' },
+      { header: 'bg-rose-100 text-rose-900 border-rose-200', badge: 'bg-rose-400 text-white', icon: '🌸' },
+      { header: 'bg-violet-100 text-violet-900 border-violet-200', badge: 'bg-violet-500 text-white', icon: '🍇' },
+      { header: 'bg-teal-100 text-teal-900 border-teal-200', badge: 'bg-teal-500 text-white', icon: '🐳' },
+      { header: 'bg-orange-100 text-orange-900 border-orange-200', badge: 'bg-orange-400 text-white', icon: '🍊' },
+      { header: 'bg-pink-100 text-pink-900 border-pink-200', badge: 'bg-pink-400 text-white', icon: '🍓' },
+      { header: 'bg-indigo-100 text-indigo-900 border-indigo-200', badge: 'bg-indigo-500 text-white', icon: '⭐' },
+      { header: 'bg-lime-100 text-lime-900 border-lime-200', badge: 'bg-lime-600 text-white', icon: '🌱' },
+    ];
+
+    // ==============================
+    // 공통 유틸리티
+    // ==============================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isGasEnv() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setGasLoading(show, text = '구글 스프레드시트와 통신 중...') {
+      const overlay = document.getElementById('gas-loading');
+      const label = document.getElementById('gas-loading-text');
+      if (label) label.textContent = text;
+      overlay.classList.toggle('hidden', !show);
+      overlay.classList.toggle('flex', show);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'bg-sky-600 text-white',
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 transform transition-all duration-300 translate-x-4 opacity-0 pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-x-4', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-x-4', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function setImportTab(mode) {
+      const isNew = mode === 'new';
+      document.getElementById('panel-import-new').classList.toggle('hidden', !isNew);
+      document.getElementById('panel-import-existing').classList.toggle('hidden', isNew);
+
+      const btnNew = document.getElementById('tab-mode-new');
+      const btnExisting = document.getElementById('tab-mode-existing');
+      if (isNew) {
+        btnNew.className = 'px-2.5 py-1 rounded-lg bg-white text-sky-700 shadow-sm transition';
+        btnExisting.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-800 transition';
+      } else {
+        btnExisting.className = 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition';
+        btnNew.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-800 transition';
+      }
+    }
+
+    function focusExistingImport() {
+      if (setupCollapsed) {
+        toggleSetupPanel();
+      }
+      setImportTab('existing');
+      const setupEl = document.getElementById('setup-section');
+      const panelEl = document.getElementById('panel-import-existing');
+      if (setupEl) {
+        setupEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (panelEl) {
+        panelEl.classList.add('ring-2', 'ring-indigo-400', 'ring-offset-4', 'rounded-2xl');
+        setTimeout(() => {
+          panelEl.classList.remove('ring-2', 'ring-indigo-400', 'ring-offset-4', 'rounded-2xl');
+        }, 1600);
+      }
+      showToast('📂 상단 [기존 반편성 불러오기] 영역에서 엑셀·시트·임시저장을 선택하세요.', 'info');
+    }
+
+    function getClassName(index) {
+      if (customClassNames && customClassNames[index]) {
+        return customClassNames[index];
+      }
+      const style = document.getElementById('naming-style').value;
+      return style === 'korean'
+        ? (KOREAN_CLASSES[index] || (index + 1)) + '반'
+        : (index + 1) + '반';
+    }
+
+    function handleNamingStyleChange() {
+      // 사용자가 명시적으로 표기 방식을 바꾸면 사용자 정의 반명 오버라이드를 해제
+      customClassNames = null;
+      renderAll();
+    }
+
+    function onRuleOptionChanged() {
+      if (assignedClasses.length > 0) renderAll();
+    }
+
+    function adjustClassCount(delta) {
+      const input = document.getElementById('target-class-count');
+      const val = parseInt(input.value, 10) || 10;
+      input.value = Math.max(2, Math.min(20, val + delta));
+    }
+
+    function parseBool(val) {
+      if (typeof val === 'boolean') return val;
+      if (val === null || val === undefined || val === '') return false;
+      const s = String(val).trim().toUpperCase();
+      return ['O', 'Y', 'YES', 'TRUE', '1', '○', '●', '해당', '있음'].includes(s);
+    }
+
+    function getBurdenScore(s) {
+      let score = 0;
+      if (s.special) score += 2;
+      if (s.behavior) score += 1.5;
+      if (s.violence) score += 1.5;
+      if (s.basic) score += 1;
+      return score;
+    }
+
+    function normalizeHeaderKey(key) {
+      return String(key || '').replace(/[\s\r\n]+/g, '').trim();
+    }
+
+    function pickField(row, keys, defaultVal = '') {
+      if (!row) return defaultVal;
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
+          return row[k];
+        }
+      }
+      // 공백/줄바꿈을 제거한 정규화 키로 재탐색
+      const normalizedTargets = keys.map(normalizeHeaderKey);
+      for (const actualKey of Object.keys(row)) {
+        const normActual = normalizeHeaderKey(actualKey);
+        if (normalizedTargets.includes(normActual) && row[actualKey] !== undefined && row[actualKey] !== null && String(row[actualKey]).trim() !== '') {
+          return row[actualKey];
+        }
+      }
+      return defaultVal;
+    }
+
+    function parsePrevClassNumber(rawVal) {
+      const s = String(rawVal || '').trim();
+      if (!s) return 1;
+      // '3-1', '3학년 1반' 같은 형식이면 뒤의 반 번호를 추출
+      const hyphenOrClass = s.match(/(?:-|학년\s*)(\d+)\s*반?$/);
+      if (hyphenOrClass) {
+        return parseInt(hyphenOrClass[1], 10) || 1;
+      }
+      const nums = s.match(/\d+/g);
+      if (nums && nums.length > 0) {
+        return parseInt(nums[nums.length - 1], 10) || 1;
+      }
+      return 1;
+    }
+
+    function readWorkbookFromFileBuffer(arrayBuffer, fileName) {
+      if (typeof XLSX === 'undefined') {
+        throw new Error('엑셀 처리 라이브러리(XLSX)가 로드되지 않았습니다. 인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.');
+      }
+      const lower = String(fileName || '').toLowerCase();
+      if (lower.endsWith('.csv')) {
+        const bytes = new Uint8Array(arrayBuffer);
+        let text = '';
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (_) {
+          text = new TextDecoder('euc-kr').decode(bytes);
+        }
+        return XLSX.read(text, { type: 'string' });
+      }
+      return XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+    }
+
+    function sheetToObjectsSmart(sheet) {
+      if (!sheet) return [];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      if (!matrix || matrix.length === 0) return [];
+
+      const headerKeywords = new Set([
+        '이름', '성명', '학생명', '학생이름',
+        '진급반', '배정반', '편성반', '새반', '신반', '진급학급', '배정학급',
+        '기존반', '이전반', '성별', '등수', '석차'
+      ]);
+
+      let headerRowIdx = -1;
+      let bestScore = 0;
+      const scanLimit = Math.min(matrix.length, 15);
+
+      for (let r = 0; r < scanLimit; r++) {
+        const rowArr = matrix[r] || [];
+        let score = 0;
+        rowArr.forEach(cell => {
+          const norm = normalizeHeaderKey(cell);
+          if (headerKeywords.has(norm)) score++;
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          headerRowIdx = r;
+        }
+      }
+
+      // 헤더 키워드를 못 찾았으면 비어 있지 않은 첫 행을 헤더로 간주
+      if (headerRowIdx === -1 || bestScore === 0) {
+        return XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      }
+
+      const rawHeaders = matrix[headerRowIdx].map((h, idx) => {
+        const cleaned = String(h ?? '').replace(/[\r\n]+/g, ' ').trim();
+        return cleaned || `__COL_${idx}`;
+      });
+
+      const result = [];
+      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+        const rowArr = matrix[r] || [];
+        if (rowArr.every(cell => String(cell ?? '').trim() === '')) continue;
+        const obj = {};
+        for (let c = 0; c < rawHeaders.length; c++) {
+          obj[rawHeaders[c]] = rowArr[c] !== undefined ? rowArr[c] : '';
+        }
+        result.push(obj);
+      }
+      return result;
+    }
+
+    function parseStudentRow(row, idPrefix, seqIndex, hasRankFallback = 99) {
+      const name = String(pickField(row, ['이름', '성명', '학생명', '학생이름'], `학생${seqIndex}`)).trim();
+      const rawGender = String(pickField(row, ['성별', '남녀'], '남')).trim();
+      const gender = (rawGender.includes('여') || rawGender.toUpperCase() === 'F') ? '여' : '남';
+      const rawPrevClass = pickField(row, ['기존 반', '기존반', '이전 반', '이전반', '구반', '원반', '이전학급', '기존학급', '반'], '1');
+      const prevClass = parsePrevClassNumber(rawPrevClass);
+
+      const rawRankVal = pickField(row, ['등수', '석차', '기존 석차', '성적'], '');
+      const parsedRank = rawRankVal !== '' ? parseInt(String(rawRankVal).replace(/[^0-9]/g, ''), 10) : NaN;
+      const rank = Number.isFinite(parsedRank) && parsedRank > 0 ? parsedRank : hasRankFallback;
+
+      const sepRaw = String(pickField(row, ['절대 분리 학생', '분리대상', '분리 대상', '분리학생', '분리'], '')).trim();
+
+      return {
+        id: `${idPrefix}${seqIndex}`,
+        name,
+        gender,
+        prevClass,
+        rank,
+        prevRank: Number.isFinite(parsedRank) && parsedRank > 0 ? parsedRank : null,
+        special: parseBool(pickField(row, ['특수학생', '특수'], false)),
+        behavior: parseBool(pickField(row, ['문제행동', '생활지도'], false)),
+        basic: parseBool(pickField(row, ['기초학력', '학습지원'], false)),
+        violence: parseBool(pickField(row, ['학교폭력', '학폭', '학교폭력 관련'], false)),
+        twin: parseBool(pickField(row, ['쌍생아', '쌍둥이'], false)),
+        transfer: parseBool(pickField(row, ['전출예정', '전출'], false)),
+        separateFrom: sepRaw ? sepRaw.split(/[,/]/).map(s => s.trim()).filter(Boolean) : [],
+        memo: String(pickField(row, ['비고', '메모'], '')).trim()
+      };
+    }
+
+    // ==============================
+    // 구글 스프레드시트 연동 (GAS)
+    // ==============================
+    function createGoogleSheetTemplate() {
+      if (!isGasEnv()) {
+        showToast('💡 Google Apps Script 웹 앱으로 배포 후 실행하면 시트가 자동 생성됩니다.', 'warning');
+        return;
+      }
+      setGasLoading(true, '학생명단 입력 시트를 만드는 중...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setGasLoading(false);
+          showToast(res.message || '시트가 생성되었습니다!', res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setGasLoading(false);
+          showToast('오류: ' + err.message, 'error');
+        })
+        .setupTemplateSheet();
+    }
+
+    function loadFromGoogleSheet() {
+      if (!isGasEnv()) {
+        showToast('💡 GAS 웹 앱 환경에서 연결된 구글 시트를 불러옵니다. 로컬에서는 엑셀 업로드를 이용해 주세요.', 'warning');
+        return;
+      }
+      setGasLoading(true, '구글 시트에서 학생 명단을 불러오는 중...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setGasLoading(false);
+          if (!res.success) {
+            showToast(res.message, 'warning');
+            return;
+          }
+          allStudents = res.students || [];
+          syncBidirectionalSeparation();
+          document.getElementById('uploaded-filename').textContent = `구글 시트('${res.sheetName}'): 총 ${allStudents.length}명`;
+          showToast(res.message, 'success');
+        })
+        .withFailureHandler(err => {
+          setGasLoading(false);
+          showToast('불러오기 실패: ' + err.message, 'error');
+        })
+        .loadStudentsFromSheet();
+    }
+
+    function loadAssignedFromGoogleSheet() {
+      if (!isGasEnv()) {
+        const msg = '⚠️ 로컬 파일 실행 중입니다. 구글 시트 대신 아래 [기존 반편성 결과 엑셀 / CSV 업로드]를 이용해 주세요.';
+        const statusEl = document.getElementById('assigned-filename');
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.className = 'text-xs text-amber-600 font-semibold mt-0.5 text-center px-2';
+        }
+        showToast('💡 GAS 웹 앱 환경에서 시트의 기존 반편성 결과를 불러옵니다. 로컬에서는 엑셀 업로드를 이용해 주세요.', 'warning');
+        return;
+      }
+      setGasLoading(true, '구글 시트에서 기존 반편성 결과를 불러오는 중...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setGasLoading(false);
+          if (!res || !res.success) {
+            showToast((res && res.message) || '기존 반편성 시트를 찾지 못했습니다.', 'warning');
+            return;
+          }
+          applyLoadedAssignment(
+            res.classes,
+            res.namingStyle || 'korean',
+            res.customClassNames || null,
+            `구글 시트('${res.sheetName}')`
+          );
+          showToast(res.message, 'success');
+        })
+        .withFailureHandler(err => {
+          setGasLoading(false);
+          showToast('불러오기 실패: ' + err.message, 'error');
+        })
+        .loadAssignedResultFromSheet();
+    }
+
+    function openSheetSaveModal() {
+      if (assignedClasses.length === 0) {
+        showToast('먼저 반편성을 실행하거나 기존 결과를 불러와 주세요!', 'warning');
+        return;
+      }
+      openModal('sheet-save-modal');
+    }
+
+    function saveToGoogleSheet(mode) {
+      closeModal('sheet-save-modal');
+      if (!isGasEnv()) {
+        showToast('💡 GAS 웹 앱 환경에서 구글 스프레드시트에 자동 저장됩니다. 로컬에서는 [엑셀 저장]을 이용해 주세요.', 'warning');
+        return;
+      }
+      const payload = {
+        mode,
+        classes: assignedClasses.map((cls, idx) => ({
+          className: getClassName(idx),
+          students: cls
+        }))
+      };
+
+      setGasLoading(true, '구글 스프레드시트에 반별 시트를 저장하는 중...');
+      google.script.run
+        .withSuccessHandler(res => {
+          setGasLoading(false);
+          showToast(res.message, res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setGasLoading(false);
+          showToast('저장 실패: ' + err.message, 'error');
+        })
+        .saveResultToSheet(payload);
+    }
+
+    // ==============================
+    // 기존 반편성 엑셀/CSV 불러오기 (핵심 신규 기능)
+    // ==============================
+    function normalizeClassLabel(rawLabel) {
+      return String(rawLabel || '').trim();
+    }
+
+    const TARGET_CLASS_KEYS = ['진급 반', '진급반', '배정반', '배정 반', '편성반', '편성 반', '새반', '새 반', '신반', '신 반', '진급학급', '배정학급', '새학급', '편성학급', '반편성'];
+    const PREV_CLASS_KEYS = ['기존 반', '기존반', '이전 반', '이전반', '구반', '원반', '이전학급', '기존학급'];
+    const NAME_KEYS = ['이름', '성명', '학생명', '학생이름'];
+
+    function pickTargetClassField(row, fallbackClass = '') {
+      const primary = pickField(row, TARGET_CLASS_KEYS, '');
+      if (primary !== '') return primary;
+      // '기존 반'이 별도로 존재하는 경우 '반' 또는 '학급' 컬럼도 진급 반으로 인정
+      if (pickField(row, PREV_CLASS_KEYS, '') !== '') {
+        const secondary = pickField(row, ['학급', '반'], '');
+        if (secondary !== '') return secondary;
+      }
+      return fallbackClass;
+    }
+
+    function setAssignedUploadStatus(text, isError = false) {
+      const el = document.getElementById('assigned-filename');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isError
+        ? 'text-xs text-rose-600 font-semibold mt-0.5 text-center px-2'
+        : 'text-xs text-indigo-700 font-semibold mt-0.5 text-center px-2';
+    }
+
+    function parseClassOrderInfo(label) {
+      const trimmed = normalizeClassLabel(label);
+      // 1) '가반', '나반', '3학년 가반' 또는 '가', '나' 형태
+      const cleanKor = trimmed.replace(/^\d+\s*학년\s*/, '').replace(/반$/, '').trim();
+      const korIdx = KOREAN_CLASSES.indexOf(cleanKor);
+      if (korIdx !== -1) {
+        return { kind: 'korean', index: korIdx, canonical: KOREAN_CLASSES[korIdx] + '반' };
+      }
+      // 2) '1반', '2반', '3학년 1반', '3-1' 또는 순수 숫자 '1', '2'
+      const numMatch = trimmed.match(/^(?:\d+\s*(?:학년|-)\s*)?(\d+)\s*반?$/);
+      if (numMatch) {
+        const num = parseInt(numMatch[1], 10);
+        if (num >= 1 && num <= 30) {
+          return { kind: 'number', index: num - 1, canonical: `${num}반` };
+        }
+      }
+      // 3) 그 외 사용자 지정 반 이름 (예: '사랑반', '기쁨반')
+      return { kind: 'custom', index: -1, canonical: trimmed };
+    }
+
+    function extractAssignedRowsFromWorkbook(workbook) {
+      const sheetNames = workbook.SheetNames || [];
+      const integratedNames = ['전체통합명단', '전체명단', '통합명단', '반편성결과', '전체'];
+      const integratedSheet = sheetNames.find(n => integratedNames.includes(n.trim()));
+
+      // 통합 시트가 있으면 우선 사용 (진급 반 컬럼 존재 기대)
+      if (integratedSheet) {
+        const rows = sheetToObjectsSmart(workbook.Sheets[integratedSheet]);
+        const hasTargetCol = rows.some(r => pickTargetClassField(r, '') !== '');
+        if (rows.length > 0 && hasTargetCol) {
+          return rows.map(r => ({
+            row: r,
+            fallbackClass: ''
+          }));
+        }
+      }
+
+      // 통합 시트가 없거나 반별 시트(가반, 나반... 또는 1반, 2반...)로 나뉜 경우 모든 데이터 시트 스캔
+      const ignoredSheets = new Set(['학생명단_양식', '학생명단', '안내', '설명', 'Sheet1']);
+      const classSheets = sheetNames.filter(n => !ignoredSheets.has(n.trim()) && !integratedNames.includes(n.trim()));
+
+      if (classSheets.length >= 2) {
+        const collected = [];
+        classSheets.forEach(sName => {
+          const rows = sheetToObjectsSmart(workbook.Sheets[sName]);
+          rows.forEach(r => {
+            if (!pickField(r, NAME_KEYS, '')) return;
+            collected.push({ row: r, fallbackClass: sName.trim() });
+          });
+        });
+        if (collected.length > 0) return collected;
+      }
+
+      // 단일 시트 폴백 (첫 번째 시트 또는 이름이 있는 시트)
+      for (const sName of sheetNames) {
+        const rows = sheetToObjectsSmart(workbook.Sheets[sName]);
+        if (rows.length > 0 && rows.some(r => pickField(r, NAME_KEYS, '') !== '')) {
+          return rows.map(r => ({
+            row: r,
+            fallbackClass: sheetNames.length === 1 && !ignoredSheets.has(sName.trim()) ? sName.trim() : ''
+          }));
+        }
+      }
+      return [];
+    }
+
+    function isAssignedWorkbook(workbook) {
+      const sheetNames = workbook.SheetNames || [];
+      const integratedNames = ['전체통합명단', '전체명단', '통합명단', '반편성결과', '전체'];
+      if (sheetNames.some(n => integratedNames.includes(n.trim()))) return true;
+      const ignoredSheets = new Set(['학생명단_양식', '학생명단', '안내', '설명', 'Sheet1']);
+      const classSheets = sheetNames.filter(n => !ignoredSheets.has(n.trim()));
+      if (classSheets.length >= 2) return true;
+      if (sheetNames.length > 0) {
+        const rows = sheetToObjectsSmart(workbook.Sheets[sheetNames[0]]);
+        if (rows.some(r => pickTargetClassField(r, '') !== '')) return true;
+      }
+      return false;
+    }
+
+    function restoreAssignedFromWorkbook(workbook, fileName) {
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        setAssignedUploadStatus('❌ 파일에 시트가 없습니다.', true);
+        showToast('파일에 시트가 없습니다.', 'error');
+        return false;
+      }
+
+      const rawEntries = extractAssignedRowsFromWorkbook(workbook);
+      if (rawEntries.length === 0) {
+        setAssignedUploadStatus('❌ 파일에서 학생 명단(이름 열)을 찾지 못했습니다.', true);
+        showToast('파일에서 학생 데이터를 찾지 못했습니다. 1~15행 내에 이름 열이 있는지 확인해 주세요.', 'error');
+        return false;
+      }
+
+      const classBuckets = new Map();
+      const classMeta = new Map();
+      let seq = 1;
+
+      rawEntries.forEach(({ row, fallbackClass }) => {
+        const nameVal = pickField(row, NAME_KEYS, '');
+        if (!nameVal) return;
+
+        const rawTarget = String(pickTargetClassField(row, fallbackClass)).trim();
+        if (!rawTarget) return;
+
+        const info = parseClassOrderInfo(rawTarget);
+        const bucketKey = info.canonical;
+        if (!classBuckets.has(bucketKey)) {
+          classBuckets.set(bucketKey, []);
+          classMeta.set(bucketKey, { ...info, appearanceOrder: classMeta.size });
+        }
+
+        const student = parseStudentRow(row, 'L', seq++, 0);
+        classBuckets.get(bucketKey).push(student);
+      });
+
+      if (classBuckets.size === 0) {
+        setAssignedUploadStatus('❌ 진급 반 정보를 찾지 못했습니다. (진급 반 열 또는 반별 시트 필요)', true);
+        showToast('진급 반(예: 가반/나반 또는 1반/2반) 정보를 인식하지 못했습니다. 컬럼명(진급 반)이나 시트 이름을 확인해 주세요.', 'warning');
+        return false;
+      }
+
+      const entries = [...classBuckets.entries()].map(([key, students]) => ({
+        key,
+        students,
+        meta: classMeta.get(key)
+      }));
+
+      const kinds = new Set(entries.map(en => en.meta.kind));
+      let detectedStyle = 'korean';
+      let detectedCustomNames = null;
+
+      if (kinds.size === 1 && kinds.has('korean')) {
+        detectedStyle = 'korean';
+        entries.sort((a, b) => a.meta.index - b.meta.index);
+      } else if (kinds.size === 1 && kinds.has('number')) {
+        detectedStyle = 'number';
+        entries.sort((a, b) => a.meta.index - b.meta.index);
+      } else {
+        entries.sort((a, b) => {
+          if (a.meta.index !== -1 && b.meta.index !== -1) return a.meta.index - b.meta.index;
+          return a.meta.appearanceOrder - b.meta.appearanceOrder;
+        });
+        detectedCustomNames = entries.map(en => en.key);
+      }
+
+      const classesArr = entries.map(en => en.students);
+      applyLoadedAssignment(classesArr, detectedStyle, detectedCustomNames, fileName);
+      setAssignedUploadStatus(`✅ ${fileName} (${classesArr.length}개 반, ${allStudents.length}명 복원됨)`, false);
+      showToast(`📥 '${fileName}'에서 기존 반편성(${classesArr.length}개 반, ${allStudents.length}명)을 불러왔습니다!`, 'success');
+      return true;
+    }
+
+    function handleAssignedFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      setAssignedUploadStatus(`⏳ '${file.name}' 읽는 중...`, false);
+
+      const reader = new FileReader();
+      reader.onerror = function () {
+        setAssignedUploadStatus('❌ 파일을 읽을 수 없습니다.', true);
+        showToast('파일 읽기 중 오류가 발생했습니다.', 'error');
+        event.target.value = '';
+      };
+      reader.onload = function (e) {
+        try {
+          const workbook = readWorkbookFromFileBuffer(e.target.result, file.name);
+          restoreAssignedFromWorkbook(workbook, file.name);
+        } catch (err) {
+          console.error(err);
+          const errMsg = err && err.message ? err.message : '기존 반편성 파일을 읽는 중 오류가 발생했습니다.';
+          setAssignedUploadStatus(`❌ ${errMsg}`, true);
+          showToast(errMsg, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function applyLoadedAssignment(classesArr, detectedStyle = 'korean', customNames = null, sourceLabel = '불러온 자료') {
+      assignedClasses = classesArr.map(cls => cls.map(s => ({ ...s, separateFrom: [...(s.separateFrom || [])] })));
+      allStudents = assignedClasses.flat();
+      syncBidirectionalSeparation();
+
+      customClassNames = customNames;
+      const countInput = document.getElementById('target-class-count');
+      if (countInput) countInput.value = Math.max(2, Math.min(20, assignedClasses.length));
+
+      const styleSelect = document.getElementById('naming-style');
+      if (styleSelect && (detectedStyle === 'korean' || detectedStyle === 'number')) {
+        styleSelect.value = detectedStyle;
+      }
+
+      document.getElementById('uploaded-filename').textContent = `${sourceLabel} (총 ${allStudents.length}명)`;
+
+      const sourceBadge = document.getElementById('loaded-source-badge');
+      if (sourceBadge) {
+        sourceBadge.textContent = `📥 불러온 편성: ${sourceLabel}`;
+        sourceBadge.classList.remove('hidden');
+      }
+
+      selectedStudentId = null;
+      selectedPrevClass = null;
+      selectedTagFilter = null;
+      updatePrevHighlightUI();
+      updateTagFilterUI();
+
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      document.getElementById('classes-section').classList.remove('hidden');
+      renderAll();
+    }
+
+    function downloadSampleAssignedExcel() {
+      const sampleRows = [
+        { '진급 반': '가반', '번호': 1, '이름': '김새싹', '성별': '남', '기존 반': 1, '등수': 1, '특수학생': '', '문제행동': '', '기초학력': '', '학교폭력': '', '쌍생아': '', '전출예정': '', '분리대상': '', '비고': '' },
+        { '진급 반': '가반', '번호': 2, '이름': '박하늘', '성별': '여', '기존 반': 2, '등수': 2, '특수학생': '', '문제행동': '', '기초학력': '', '학교폭력': 'O', '쌍생아': '', '전출예정': '', '분리대상': '최별빛', '비고': '학폭 분리' },
+        { '진급 반': '나반', '번호': 1, '이름': '이파랑', '성별': '남', '기존 반': 1, '등수': 2, '특수학생': '', '문제행동': 'O', '기초학력': '', '학교폭력': '', '쌍생아': 'O', '전출예정': '', '분리대상': '', '비고': '' },
+        { '진급 반': '나반', '번호': 2, '이름': '최별빛', '성별': '여', '기존 반': 1, '등수': 1, '특수학생': '', '문제행동': '', '기초학력': '', '학교폭력': 'O', '쌍생아': '', '전출예정': 'O', '분리대상': '박하늘', '비고': '전출예정' },
+        { '진급 반': '다반', '번호': 1, '이름': '정햇살', '성별': '남', '기존 반': 2, '등수': 1, '특수학생': 'O', '문제행동': '', '기초학력': 'O', '학교폭력': '', '쌍생아': '', '전출예정': '', '분리대상': '', '비고': '특수·기초 지원' }
+      ];
+      const wb = XLSX.utils.book_new();
+      ['가반', '나반', '다반'].forEach(cName => {
+        const clsRows = sampleRows.filter(r => r['진급 반'] === cName);
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(clsRows), cName);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sampleRows), '전체통합명단');
+      XLSX.writeFile(wb, '새싹_기존반편성_샘플.xlsx');
+      showToast('📋 기존 반편성 샘플 엑셀 파일을 다운로드했습니다!', 'info');
+    }
+
+    // ==============================
+    // 브라우저 임시저장 (localStorage)
+    // ==============================
+    function updateLocalDraftUI() {
+      const statusEl = document.getElementById('local-draft-status');
+      if (!statusEl) return;
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) {
+          statusEl.textContent = '저장된 작업 내역 없음';
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        const total = (parsed.assignedClasses || []).reduce((acc, c) => acc + c.length, 0) || (parsed.allStudents || []).length;
+        const clsCount = (parsed.assignedClasses || []).length;
+        statusEl.textContent = `${parsed.savedAt} · ${clsCount > 0 ? clsCount + '개 반 ' : ''}${total}명 저장됨`;
+      } catch (_) {
+        statusEl.textContent = '저장된 작업 내역 없음';
+      }
+    }
+
+    function saveDraftToLocal() {
+      if (allStudents.length === 0 && assignedClasses.length === 0) {
+        showToast('저장할 학생 명단이나 편성 결과가 없습니다.', 'warning');
+        return;
+      }
+      try {
+        const now = new Date();
+        const savedAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const payload = {
+          savedAt,
+          namingStyle: document.getElementById('naming-style').value,
+          classCount: parseInt(document.getElementById('target-class-count').value, 10) || assignedClasses.length || 10,
+          customClassNames,
+          allStudents,
+          assignedClasses
+        };
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+        updateLocalDraftUI();
+        showToast('💾 현재 작업 상태를 브라우저에 임시저장했습니다!', 'success');
+      } catch (err) {
+        showToast('브라우저 임시저장에 실패했습니다.', 'error');
+      }
+    }
+
+    function loadDraftFromLocal() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) {
+          showToast('저장된 임시 작업 내역이 없습니다.', 'warning');
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed.assignedClasses && parsed.assignedClasses.length > 0) {
+          applyLoadedAssignment(
+            parsed.assignedClasses,
+            parsed.namingStyle || 'korean',
+            parsed.customClassNames || null,
+            `임시저장 (${parsed.savedAt})`
+          );
+          showToast(`💾 임시저장본(${parsed.savedAt})을 불러왔습니다!`, 'success');
+        } else if (parsed.allStudents && parsed.allStudents.length > 0) {
+          allStudents = parsed.allStudents;
+          syncBidirectionalSeparation();
+          document.getElementById('uploaded-filename').textContent = `임시저장 명단: 총 ${allStudents.length}명`;
+          showToast(`💾 임시저장 명단(${allStudents.length}명)을 불러왔습니다!`, 'success');
+        } else {
+          showToast('불러올 데이터가 비어 있습니다.', 'warning');
+        }
+      } catch (err) {
+        showToast('임시저장 데이터를 읽는 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function clearDraftFromLocal() {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      updateLocalDraftUI();
+      showToast('🗑️ 브라우저 임시저장 내역을 삭제했습니다.', 'info');
+    }
+
+    // ==============================
+    // 하이라이트, 배지, 뷰 전환
+    // ==============================
+    function getHomonymNameSet() {
+      const counts = new Map();
+      allStudents.forEach(s => counts.set(s.name, (counts.get(s.name) || 0) + 1));
+      const set = new Set();
+      counts.forEach((cnt, name) => { if (cnt >= 2) set.add(name); });
+      return set;
+    }
+
+    function matchesTagFilter(student, tagKey, homonymSet) {
+      if (!tagKey) return false;
+      if (tagKey === 'violence') return !!student.violence;
+      if (tagKey === 'special') return !!student.special;
+      if (tagKey === 'behavior') return !!student.behavior;
+      if (tagKey === 'basic') return !!student.basic;
+      if (tagKey === 'homonym') return !!(homonymSet && homonymSet.has(student.name));
+      if (tagKey === 'twin') return !!student.twin;
+      if (tagKey === 'transfer') return !!student.transfer;
+      return false;
+    }
+
+    function toggleTagHighlight(tagKey) {
+      selectedTagFilter = (selectedTagFilter === tagKey) ? null : tagKey;
+      updateTagFilterUI();
+      renderClasses();
+    }
+
+    function clearTagHighlight() {
+      selectedTagFilter = null;
+      updateTagFilterUI();
+      renderClasses();
+    }
+
+    function updateTagFilterUI() {
+      const buttons = document.querySelectorAll('.tag-filter-btn');
+      const clearBtn = document.getElementById('btn-clear-tag');
+      const countBadge = document.getElementById('tag-highlight-count');
+      const labels = { violence: '학폭', special: '특수', behavior: '문제행동', basic: '기초학력', homonym: '동명이인', twin: '쌍생아', transfer: '전출예정' };
+
+      buttons.forEach(btn => {
+        const key = btn.getAttribute('data-tag-btn');
+        if (selectedTagFilter === key) {
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-800', 'scale-105');
+          btn.classList.remove('opacity-40');
+        } else if (selectedTagFilter) {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800', 'scale-105');
+          btn.classList.add('opacity-40');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800', 'scale-105', 'opacity-40');
+        }
+      });
+
+      if (selectedTagFilter) {
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        if (countBadge) {
+          const homonymSet = getHomonymNameSet();
+          const matchedCount = assignedClasses.flat().filter(s => matchesTagFilter(s, selectedTagFilter, homonymSet)).length;
+          countBadge.textContent = `${labels[selectedTagFilter]} ${matchedCount}명 강조 중`;
+          countBadge.classList.remove('hidden');
+        }
+      } else {
+        if (clearBtn) clearBtn.classList.add('hidden');
+        if (countBadge) countBadge.classList.add('hidden');
+      }
+    }
+
+    function buildStudentColorBadges(student, homonymSet, compact = false) {
+      const pad = compact ? 'fit-badge px-1 py-[1px] text-[9px]' : 'px-1.5 py-0.5 text-[10px]';
+      const badges = [];
+      if (student.violence) badges.push(`<span class="${pad} rounded font-bold bg-red-600 text-white leading-tight">학폭</span>`);
+      if (student.special) badges.push(`<span class="${pad} rounded font-bold bg-emerald-600 text-white leading-tight">특수</span>`);
+      if (student.behavior) badges.push(`<span class="${pad} rounded font-bold bg-amber-400 text-slate-900 leading-tight">행동</span>`);
+      if (student.basic) badges.push(`<span class="${pad} rounded font-bold bg-orange-500 text-white leading-tight">기초</span>`);
+      if (homonymSet && homonymSet.has(student.name)) badges.push(`<span class="${pad} rounded font-bold bg-blue-600 text-white leading-tight">동명</span>`);
+      if (student.twin) badges.push(`<span class="${pad} rounded font-bold bg-purple-600 text-white leading-tight">쌍생아</span>`);
+      if (student.transfer) badges.push(`<span class="${pad} rounded font-bold bg-slate-800 text-white leading-tight">전출예정</span>`);
+      if (student.separateFrom && student.separateFrom.length > 0) {
+        const sepText = escapeHtml(student.separateFrom.join(','));
+        badges.push(`<span class="${pad} rounded font-bold bg-rose-800 text-white leading-tight" title="분리 대상: ${sepText}">분리:${sepText}</span>`);
+      }
+      return badges;
+    }
+
+    function toggleSetupPanel() {
+      setupCollapsed = !setupCollapsed;
+      document.getElementById('setup-section').classList.toggle('hidden', setupCollapsed);
+      document.getElementById('setup-toggle-icon').textContent = setupCollapsed ? '🔽' : '🔼';
+      document.getElementById('setup-toggle-label').textContent = setupCollapsed ? '설정 펴기' : '설정 접기';
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const btnMatrix = document.getElementById('btn-view-matrix');
+      const btnCard = document.getElementById('btn-view-card');
+      const matrixCont = document.getElementById('matrix-view-container');
+      const cardCont = document.getElementById('card-view-container');
+      const btnFit = document.getElementById('btn-fit-screen');
+
+      if (mode === 'matrix') {
+        btnMatrix.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white transition';
+        btnCard.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition';
+        matrixCont.classList.remove('hidden');
+        cardCont.classList.add('hidden');
+        cardCont.classList.remove('flex');
+        if (btnFit) btnFit.classList.remove('hidden');
+      } else {
+        btnCard.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white transition';
+        btnMatrix.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition';
+        matrixCont.classList.add('hidden');
+        cardCont.classList.remove('hidden');
+        cardCont.classList.add('flex');
+        if (btnFit) btnFit.classList.add('hidden');
+      }
+      renderClasses();
+    }
+
+    function toggleFitScreen() {
+      fitScreen = !fitScreen;
+      const btn = document.getElementById('btn-fit-screen');
+      if (fitScreen) {
+        btn.classList.add('bg-sky-500', 'text-white', 'border-sky-500');
+        btn.classList.remove('bg-white', 'text-slate-600', 'border-slate-200');
+      } else {
+        btn.classList.remove('bg-sky-500', 'text-white', 'border-sky-500');
+        btn.classList.add('bg-white', 'text-slate-600', 'border-slate-200');
+      }
+      renderClasses();
+    }
+
+    function togglePrevClassHighlight(prevClassNum) {
+      selectedPrevClass = (selectedPrevClass === prevClassNum) ? null : prevClassNum;
+      updatePrevHighlightUI();
+      renderClasses();
+    }
+
+    function clearPrevClassHighlight() {
+      selectedPrevClass = null;
+      updatePrevHighlightUI();
+      renderClasses();
+    }
+
+    function updatePrevHighlightUI() {
+      const banner = document.getElementById('prev-highlight-banner');
+      const text = document.getElementById('prev-highlight-text');
+      const clearBtn = document.getElementById('btn-clear-prev');
+      if (selectedPrevClass !== null) {
+        if (banner) banner.classList.remove('hidden');
+        if (text) text.textContent = `🎒 기존 ${selectedPrevClass}반 학생 하이라이트 중`;
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        if (banner) banner.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
+    function togglePrivacyMode() {
+      privacyMode = !privacyMode;
+      const btn = document.getElementById('btn-toggle-privacy');
+      const icon = document.getElementById('privacy-icon');
+      const label = document.getElementById('privacy-label');
+
+      if (privacyMode) {
+        btn.classList.remove('bg-white', 'text-slate-600', 'border-slate-200');
+        btn.classList.add('bg-slate-800', 'text-white', 'border-slate-800');
+        icon.textContent = '🙈';
+        label.textContent = '민감정보 숨김중';
+        showToast('🔒 민감정보가 숨겨졌습니다.', 'info');
+      } else {
+        btn.classList.add('bg-white', 'text-slate-600', 'border-slate-200');
+        btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-800');
+        icon.textContent = '👁️';
+        label.textContent = '민감정보 표시중';
+      }
+      applyPrivacyVisibility();
+    }
+
+    function applyPrivacyVisibility() {
+      document.querySelectorAll('.privacy-col, .privacy-item').forEach(el => {
+        el.classList.toggle('hidden', privacyMode);
+      });
+    }
+
+    // ==============================
+    // 명단 데이터 생성 및 업로드
+    // ==============================
+    function syncBidirectionalSeparation() {
+      const nameToStudent = new Map();
+      allStudents.forEach(s => {
+        if (!nameToStudent.has(s.name)) nameToStudent.set(s.name, []);
+        nameToStudent.get(s.name).push(s);
+      });
+      allStudents.forEach(s => {
+        (s.separateFrom || []).forEach(targetName => {
+          (nameToStudent.get(targetName) || []).forEach(t => {
+            if (t.id !== s.id && !t.separateFrom.includes(s.name)) {
+              t.separateFrom.push(s.name);
+            }
+          });
+        });
+      });
+    }
+
+    function quickStartDemo() {
+      generateMockData();
+      document.getElementById('target-class-count').value = 10;
+      runClassAssignment();
+    }
+
+    function generateMockData() {
+      const lastNames = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '전', '홍'];
+      const boyNames = ['민준', '서준', '도윤', '예준', '시우', '하준', '주원', '지호', '지후', '준서', '준우', '현우', '도현', '지훈', '건우', '우진', '선우', '서진', '민재', '연우', '유준', '정우', '승우', '시윤', '은우'];
+      const girlNames = ['서윤', '서연', '지우', '서현', '하은', '하윤', '민서', '지유', '윤서', '지민', '채원', '수아', '지아', '다은', '은서', '예은', '수빈', '소율', '예린', '아린', '유진', '시은', '하린', '예서', '연서'];
+
+      const students = [];
+      let idCounter = 1;
+
+      for (let prevClass = 1; prevClass <= 8; prevClass++) {
+        const boyCount = prevClass % 2 === 1 ? 13 : 12;
+        const girlCount = 25 - boyCount;
+
+        for (let i = 0; i < boyCount; i++) {
+          const ln = lastNames[(prevClass * 3 + i * 7) % lastNames.length];
+          const fn = boyNames[(prevClass * 5 + i * 3) % boyNames.length];
+          students.push({
+            id: `S${idCounter++}`, name: ln + fn, gender: '남', prevClass,
+            rank: i + 1,
+            special: false, behavior: false, basic: false, violence: false, twin: false, transfer: false, separateFrom: [], memo: ''
+          });
+        }
+        for (let i = 0; i < girlCount; i++) {
+          const ln = lastNames[(prevClass * 4 + i * 5 + 2) % lastNames.length];
+          const fn = girlNames[(prevClass * 7 + i * 2) % girlNames.length];
+          students.push({
+            id: `S${idCounter++}`, name: ln + fn, gender: '여', prevClass,
+            rank: i + 1,
+            special: false, behavior: false, basic: false, violence: false, twin: false, transfer: false, separateFrom: [], memo: ''
+          });
+        }
+      }
+
+      if (students.length > 45) {
+        students[5].name = '김민준'; students[30].name = '김민준';
+        students[18].name = '이서윤'; students[43].name = '이서윤';
+      }
+
+      [[3, 28], [16, 41], [60, 85]].forEach(([aIdx, bIdx], pairNum) => {
+        if (students[aIdx] && students[bIdx]) {
+          students[aIdx].twin = true; students[bIdx].twin = true;
+          students[aIdx].memo = `쌍생아(${pairNum + 1}조)`; students[bIdx].memo = `쌍생아(${pairNum + 1}조)`;
+        }
+      });
+
+      [10, 38, 72, 105, 140, 178].forEach(i => { if (students[i]) students[i].special = true; });
+      [7, 22, 49, 64, 88, 112, 133, 155, 171, 192].forEach(i => { if (students[i]) students[i].behavior = true; });
+      [11, 24, 36, 55, 74, 91, 108, 124, 146, 162, 181, 197].forEach(i => { if (students[i]) students[i].basic = true; });
+      [14, 58, 115, 168].forEach(i => { if (students[i]) students[i].transfer = true; });
+
+      [[2, 27], [52, 77], [120, 145]].forEach(([aIdx, bIdx]) => {
+        if (students[aIdx] && students[bIdx]) {
+          students[aIdx].violence = true; students[bIdx].violence = true;
+          students[aIdx].separateFrom.push(students[bIdx].name);
+          students[bIdx].separateFrom.push(students[aIdx].name);
+        }
+      });
+
+      allStudents = students;
+      syncBidirectionalSeparation();
+      document.getElementById('uploaded-filename').textContent = `테스트 데이터: 총 ${allStudents.length}명 (기존 8개 반)`;
+      showToast('✨ 이전학년 8개 반 200명 테스트 데이터가 준비되었습니다!', 'success');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = function () {
+        showToast('파일을 읽을 수 없습니다.', 'error');
+        event.target.value = '';
+      };
+      reader.onload = function (e) {
+        try {
+          const workbook = readWorkbookFromFileBuffer(e.target.result, file.name);
+          // 기존 반편성 파일(진급 반 열 또는 반별 시트 포함)을 올린 경우 자동으로 배정 상태 복원
+          if (isAssignedWorkbook(workbook)) {
+            setImportTab('existing');
+            restoreAssignedFromWorkbook(workbook, file.name);
+            return;
+          }
+          const rows = sheetToObjectsSmart(workbook.Sheets[workbook.SheetNames[0]]);
+          if (!rows || rows.length === 0) {
+            showToast('엑셀 파일에 데이터가 비어 있습니다.', 'error');
+            return;
+          }
+          allStudents = rows
+            .filter(r => pickField(r, NAME_KEYS, '') !== '')
+            .map((row, idx) => parseStudentRow(row, 'U', idx + 1, 99));
+          syncBidirectionalSeparation();
+          document.getElementById('uploaded-filename').textContent = `${file.name} (총 ${allStudents.length}명)`;
+          showToast(`📄 ${file.name}에서 ${allStudents.length}명을 불러왔습니다!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast((err && err.message) || '엑셀 파일 읽기 오류가 발생했습니다.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadSampleExcel() {
+      const sampleRows = [
+        { '이름': '김새싹', '성별': '남', '기존 반': 1, '등수': 1, '특수학생': 'X', '문제행동': 'X', '기초학력': 'X', '학교폭력': 'X', '쌍생아': 'X', '전출예정': 'X', '절대 분리 학생': '', '비고': '1반 남 1등 → 가반' },
+        { '이름': '이파랑', '성별': '남', '기존 반': 1, '등수': 2, '특수학생': 'X', '문제행동': 'O', '기초학력': 'X', '학교폭력': 'X', '쌍생아': 'O', '전출예정': 'X', '절대 분리 학생': '', '비고': '1반 남 2등 → 나반' },
+        { '이름': '박하늘', '성별': '여', '기존 반': 1, '등수': 1, '특수학생': 'X', '문제행동': 'X', '기초학력': 'X', '학교폭력': 'O', '쌍생아': 'X', '전출예정': 'X', '절대 분리 학생': '최별빛', '비고': '학폭 분리 필수' },
+        { '이름': '최별빛', '성별': '여', '기존 반': 2, '등수': 1, '특수학생': 'X', '문제행동': 'X', '기초학력': 'X', '학교폭력': 'O', '쌍생아': 'X', '전출예정': 'O', '절대 분리 학생': '박하늘', '비고': '학폭 분리 필수 / 전출예정' },
+        { '이름': '정햇살', '성별': '남', '기존 반': 2, '등수': 1, '특수학생': 'O', '문제행동': 'X', '기초학력': 'O', '학교폭력': 'X', '쌍생아': 'X', '전출예정': 'X', '절대 분리 학생': '', '비고': '특수·기초 지원' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '학생명단_양식');
+      XLSX.writeFile(wb, '새싹_반편성_샘플양식.xlsx');
+      showToast('📋 샘플 엑셀 양식을 다운로드했습니다!', 'info');
+    }
+
+    // ==============================
+    // 충돌 검사 & 교차 순환 반편성 알고리즘
+    // ==============================
+    function findClassConflicts(cls, checkSeparate, checkHomonym) {
+      const issues = [];
+      if (checkSeparate) {
+        const namesInClass = new Set(cls.map(s => s.name));
+        cls.forEach(s => {
+          (s.separateFrom || []).forEach(target => {
+            if (namesInClass.has(target)) {
+              const pair = [s.name, target].sort().join(' ↔ ');
+              const msg = `분리 위반(${pair})`;
+              if (!issues.includes(msg)) issues.push(msg);
+            }
+          });
+        });
+      }
+      if (checkHomonym) {
+        const seen = new Map();
+        cls.forEach(s => seen.set(s.name, (seen.get(s.name) || 0) + 1));
+        seen.forEach((cnt, name) => { if (cnt >= 2) issues.push(`동명이인(${name})`); });
+      }
+      return issues;
+    }
+
+    function hasConflictWithClass(student, targetClass, checkSeparate, checkHomonym, ignoreStudentId = null) {
+      for (const other of targetClass) {
+        if (other.id === student.id || other.id === ignoreStudentId) continue;
+        if (checkSeparate && ((student.separateFrom || []).includes(other.name) || (other.separateFrom || []).includes(student.name))) {
+          return true;
+        }
+        if (checkHomonym && other.name === student.name) return true;
+      }
+      return false;
+    }
+
+    function runClassAssignment() {
+      if (allStudents.length === 0) {
+        showToast('먼저 명단을 불러오거나 테스트 데이터를 생성해 주세요!', 'warning');
+        return;
+      }
+
+      customClassNames = null;
+      const sourceBadge = document.getElementById('loaded-source-badge');
+      if (sourceBadge) sourceBadge.classList.add('hidden');
+
+      const classCount = Math.max(2, Math.min(20, parseInt(document.getElementById('target-class-count').value, 10) || 10));
+      const optSeparate = document.getElementById('opt-separate').checked;
+      const optHomonym = document.getElementById('opt-homonym').checked;
+      const optBalanceSpecial = document.getElementById('opt-balance-special').checked;
+      const optSpecialReduce = document.getElementById('opt-special-reduce').checked;
+      const optEvenCount = document.getElementById('opt-even-count').checked;
+
+      const working = allStudents.map(s => ({ ...s, separateFrom: [...(s.separateFrom || [])] }));
+      assignedClasses = Array.from({ length: classCount }, () => []);
+
+      // 1단계: 이전 반 & 성별별 석차 순 교차 순환 배정
+      const prevClassSet = [...new Set(working.map(s => s.prevClass))].sort((a, b) => a - b);
+      prevClassSet.forEach(prevClass => {
+        ['남', '여'].forEach(gender => {
+          const group = working
+            .filter(s => s.prevClass === prevClass && s.gender === gender)
+            .sort((a, b) => (a.rank || 999) - (b.rank || 999) || a.name.localeCompare(b.name, 'ko'));
+          group.forEach((student, rankIdx) => {
+            student.prevRank = rankIdx + 1;
+            const targetIdx = ((prevClass - 1) + rankIdx) % classCount;
+            assignedClasses[targetIdx].push(student);
+          });
+        });
+      });
+
+      // 2단계: 분리 지정 및 동명이인 충돌 해소
+      if (optSeparate || optHomonym) {
+        for (let iter = 0; iter < 15; iter++) {
+          let resolvedAny = false;
+          for (let cIdx = 0; cIdx < classCount; cIdx++) {
+            const cls = assignedClasses[cIdx];
+            for (let i = 0; i < cls.length; i++) {
+              const student = cls[i];
+              if (!hasConflictWithClass(student, cls, optSeparate, optHomonym)) continue;
+              let bestSwap = null, bestRankDiff = Infinity;
+              for (let otherC = 0; otherC < classCount; otherC++) {
+                if (otherC === cIdx) continue;
+                const otherCls = assignedClasses[otherC];
+                for (let j = 0; j < otherCls.length; j++) {
+                  const cand = otherCls[j];
+                  if (cand.gender !== student.gender) continue;
+                  if (hasConflictWithClass(student, otherCls, optSeparate, optHomonym, cand.id)) continue;
+                  if (hasConflictWithClass(cand, cls, optSeparate, optHomonym, student.id)) continue;
+                  const diff = Math.abs((cand.prevRank || cand.rank || 10) - (student.prevRank || student.rank || 10));
+                  if (diff < bestRankDiff) { bestRankDiff = diff; bestSwap = { otherC, j }; }
+                }
+              }
+              if (bestSwap) {
+                const temp = assignedClasses[cIdx][i];
+                assignedClasses[cIdx][i] = assignedClasses[bestSwap.otherC][bestSwap.j];
+                assignedClasses[bestSwap.otherC][bestSwap.j] = temp;
+                resolvedAny = true;
+              }
+            }
+          }
+          if (!resolvedAny) break;
+        }
+      }
+
+      // 3단계: 특수·문제행동·기초학력·학폭 균등 분산
+      if (optBalanceSpecial) {
+        ['special', 'behavior', 'basic', 'violence'].forEach(cat => {
+          for (let iter = 0; iter < 25; iter++) {
+            const counts = assignedClasses.map(cls => cls.filter(s => s[cat]).length);
+            const maxCnt = Math.max(...counts), minCnt = Math.min(...counts);
+            if (maxCnt - minCnt <= 1) break;
+            const fromCls = assignedClasses[counts.indexOf(maxCnt)];
+            const toCls = assignedClasses[counts.indexOf(minCnt)];
+            let swapped = false;
+            for (let i = 0; i < fromCls.length && !swapped; i++) {
+              const sA = fromCls[i];
+              if (!sA[cat]) continue;
+              let bestJ = -1, bestDiff = Infinity;
+              for (let j = 0; j < toCls.length; j++) {
+                const sB = toCls[j];
+                if (sB[cat] || sB.gender !== sA.gender) continue;
+                if (hasConflictWithClass(sA, toCls, optSeparate, optHomonym, sB.id)) continue;
+                if (hasConflictWithClass(sB, fromCls, optSeparate, optHomonym, sA.id)) continue;
+                const diff = Math.abs((sA.prevRank || sA.rank || 10) - (sB.prevRank || sB.rank || 10));
+                if (diff < bestDiff) { bestDiff = diff; bestJ = j; }
+              }
+              if (bestJ !== -1) {
+                const temp = fromCls[i]; fromCls[i] = toCls[bestJ]; toCls[bestJ] = temp;
+                swapped = true;
+              }
+            }
+            if (!swapped) break;
+          }
+        });
+      }
+
+      // 4단계: 총원 평균 수렴 (편차 1명 이내)
+      if (optEvenCount) {
+        balanceClassSizesToAverage(optSeparate, optHomonym, optSpecialReduce);
+      }
+
+      selectedStudentId = null; selectedPrevClass = null; selectedTagFilter = null;
+      updatePrevHighlightUI(); updateTagFilterUI();
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      document.getElementById('classes-section').classList.remove('hidden');
+      renderAll();
+      showToast(`🎉 ${classCount}개 반 교차 순환 편성이 완료되었습니다!`, 'success');
+    }
+
+    function balanceClassSizesToAverage(optSeparate, optHomonym, optSpecialReduce) {
+      const classCount = assignedClasses.length;
+      if (classCount < 2) return 0;
+
+      const totalStudents = assignedClasses.reduce((sum, cls) => sum + cls.length, 0);
+      const baseSize = Math.floor(totalStudents / classCount);
+      const remainder = totalStudents % classCount;
+
+      const targetSizes = Array(classCount).fill(baseSize);
+      if (remainder > 0) {
+        const indices = assignedClasses.map((cls, idx) => ({
+          idx,
+          size: cls.length,
+          specialCount: cls.filter(s => s.special).length
+        }));
+
+        indices.sort((a, b) => {
+          if (optSpecialReduce && a.specialCount !== b.specialCount) {
+            return a.specialCount - b.specialCount;
+          }
+          return b.size - a.size;
+        });
+
+        for (let k = 0; k < remainder; k++) {
+          targetSizes[indices[k].idx] = baseSize + 1;
+        }
+      }
+
+      let movedCount = 0;
+      for (let iter = 0; iter < 100; iter++) {
+        const surplusIdx = assignedClasses.findIndex((cls, idx) => cls.length > targetSizes[idx]);
+        const deficitIdx = assignedClasses.findIndex((cls, idx) => cls.length < targetSizes[idx]);
+        if (surplusIdx === -1 || deficitIdx === -1) break;
+
+        const fromCls = assignedClasses[surplusIdx];
+        const toCls = assignedClasses[deficitIdx];
+        const toBoys = toCls.filter(s => s.gender === '남').length;
+        const preferGender = toBoys <= (toCls.length - toBoys) ? '남' : '여';
+
+        let bestIdx = -1, bestPriority = Infinity;
+        for (let i = 0; i < fromCls.length; i++) {
+          const s = fromCls[i];
+          if (hasConflictWithClass(s, toCls, optSeparate, optHomonym)) continue;
+          const priority = getBurdenScore(s) * 10 + (s.gender !== preferGender ? 2 : 0);
+          if (priority < bestPriority) {
+            bestPriority = priority;
+            bestIdx = i;
+          }
+        }
+
+        if (bestIdx !== -1) {
+          toCls.push(fromCls.splice(bestIdx, 1)[0]);
+          movedCount++;
+          continue;
+        }
+
+        let bridged = false;
+        for (let midIdx = 0; midIdx < classCount && !bridged; midIdx++) {
+          if (midIdx === surplusIdx || midIdx === deficitIdx) continue;
+          const midCls = assignedClasses[midIdx];
+          for (let i = 0; i < fromCls.length && !bridged; i++) {
+            const sFrom = fromCls[i];
+            if (hasConflictWithClass(sFrom, midCls, optSeparate, optHomonym)) continue;
+            for (let j = 0; j < midCls.length; j++) {
+              const sMid = midCls[j];
+              if (hasConflictWithClass(sMid, toCls, optSeparate, optHomonym)) continue;
+              toCls.push(midCls.splice(j, 1)[0]);
+              midCls.push(fromCls.splice(i, 1)[0]);
+              movedCount++;
+              bridged = true;
+              break;
+            }
+          }
+        }
+        if (!bridged) break;
+      }
+      return movedCount;
+    }
+
+    function balanceSizesToAverageAction() {
+      if (assignedClasses.length === 0) return;
+      const moved = balanceClassSizesToAverage(
+        document.getElementById('opt-separate').checked,
+        document.getElementById('opt-homonym').checked,
+        document.getElementById('opt-special-reduce').checked
+      );
+      renderAll();
+      showToast(moved > 0 ? `⚖️ ${moved}명을 이동해 인원을 평균에 맞췄습니다!` : '✅ 이미 모든 반 인원이 평균에 맞춰져 있습니다!', moved > 0 ? 'success' : 'info');
+    }
+
+    // ==============================
+    // 렌더링 (대시보드, 매트릭스 뷰, 카드 뷰)
+    // ==============================
+    function renderAll() {
+      if (assignedClasses.length === 0) return;
+      renderAlertsAndDashboard();
+      renderClasses();
+      applyPrivacyVisibility();
+    }
+
+    function renderAlertsAndDashboard() {
+      const optSeparate = document.getElementById('opt-separate').checked;
+      const optHomonym = document.getElementById('opt-homonym').checked;
+      const tbody = document.getElementById('summary-tbody');
+      tbody.innerHTML = '';
+
+      const allIssues = [];
+      const sizes = assignedClasses.map(c => c.length);
+      const totalStudents = sizes.reduce((a, b) => a + b, 0);
+      const avgSize = assignedClasses.length > 0 ? (totalStudents / assignedClasses.length).toFixed(1) : '0.0';
+      const maxDiff = sizes.length > 0 ? Math.max(...sizes) - Math.min(...sizes) : 0;
+
+      const avgBadge = document.getElementById('avg-size-badge');
+      if (avgBadge) avgBadge.textContent = `평균 ${avgSize}명 · 편차 ${maxDiff}명`;
+
+      assignedClasses.forEach((cls, idx) => {
+        const boys = cls.filter(s => s.gender === '남').length;
+        const girls = cls.filter(s => s.gender === '여').length;
+        const special = cls.filter(s => s.special).length;
+        const behavior = cls.filter(s => s.behavior).length;
+        const basic = cls.filter(s => s.basic).length;
+        const violence = cls.filter(s => s.violence).length;
+        const twin = cls.filter(s => s.twin).length;
+        const transfer = cls.filter(s => s.transfer).length;
+        const conflicts = findClassConflicts(cls, optSeparate, optHomonym);
+        const theme = PASTEL_THEMES[idx % PASTEL_THEMES.length];
+
+        if (conflicts.length > 0) allIssues.push(`${getClassName(idx)}: ${conflicts.join(', ')}`);
+
+        const statusBadge = conflicts.length > 0
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-xs">⚠️ 확인필요</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">✅ 양호</span>`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-sky-50/40 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-slate-800"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs ${theme.badge}">${theme.icon} ${escapeHtml(getClassName(idx))}</span></td>
+          <td class="py-2.5 px-2 font-bold text-slate-800">${cls.length}명</td>
+          <td class="py-2.5 px-2 font-semibold text-sky-600">${boys}</td>
+          <td class="py-2.5 px-2 font-semibold text-rose-500">${girls}</td>
+          <td class="py-2.5 px-2 privacy-col">${special > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-xs">${special}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-2 privacy-col">${behavior > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold text-xs">${behavior}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-2 privacy-col">${basic > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white font-bold text-xs">${basic}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-2 privacy-col">${violence > 0 ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white font-bold text-xs">${violence}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-2 privacy-col">${twin > 0 ? `<span class="px-2 py-0.5 rounded-full bg-purple-600 text-white font-bold text-xs">${twin}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-2 privacy-col">${transfer > 0 ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-white font-bold text-xs">${transfer}</span>` : '<span class="text-slate-300">0</span>'}</td>
+          <td class="py-2.5 px-3">${statusBadge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const alertBanner = document.getElementById('alert-banner');
+      if (allIssues.length > 0) {
+        alertBanner.className = 'rounded-2xl p-4 border-2 border-rose-200 bg-rose-50 text-rose-800 shadow-sm';
+        alertBanner.innerHTML = `<div class="font-bold text-sm flex items-center gap-2 mb-1"><span>🚨</span> 필수 분리/동명이인 확인이 필요한 반이 있습니다!</div><div class="text-xs space-y-0.5">${allIssues.map(m => `<div>• ${escapeHtml(m)}</div>`).join('')}</div>`;
+      } else {
+        alertBanner.className = 'rounded-2xl p-3.5 border-2 border-emerald-200 bg-emerald-50/80 text-emerald-800 shadow-sm flex items-center justify-between text-xs sm:text-sm font-semibold';
+        alertBanner.innerHTML = `<span>✨ 모든 학급에 분리 위반 및 동명이인 충돌이 없습니다! 깔끔하게 편성되었어요.</span>`;
+      }
+    }
+
+    function buildGenderSummaryBadges(list) {
+      const v = list.filter(s => s.violence).length;
+      const sp = list.filter(s => s.special).length;
+      const bh = list.filter(s => s.behavior).length;
+      const bs = list.filter(s => s.basic).length;
+      const tw = list.filter(s => s.twin).length;
+      const tr = list.filter(s => s.transfer).length;
+      const items = [];
+      if (v > 0) items.push(`<span class="px-1 py-[1px] rounded bg-red-600 text-white text-[9px] font-bold">학${v}</span>`);
+      if (sp > 0) items.push(`<span class="px-1 py-[1px] rounded bg-emerald-600 text-white text-[9px] font-bold">특${sp}</span>`);
+      if (bh > 0) items.push(`<span class="px-1 py-[1px] rounded bg-amber-400 text-slate-900 text-[9px] font-bold">행${bh}</span>`);
+      if (bs > 0) items.push(`<span class="px-1 py-[1px] rounded bg-orange-500 text-white text-[9px] font-bold">기${bs}</span>`);
+      if (tw > 0) items.push(`<span class="px-1 py-[1px] rounded bg-purple-600 text-white text-[9px] font-bold">쌍${tw}</span>`);
+      if (tr > 0) items.push(`<span class="px-1 py-[1px] rounded bg-slate-800 text-white text-[9px] font-bold">전${tr}</span>`);
+      return items.length > 0 ? `<div class="privacy-item flex flex-wrap justify-center gap-0.5 mt-1">${items.join('')}</div>` : '';
+    }
+
+    function renderClasses() {
+      if (assignedClasses.length === 0) return;
+      const swapBadge = document.getElementById('swap-status-badge');
+      if (swapBadge) swapBadge.classList.toggle('hidden', !selectedStudentId);
+      if (viewMode === 'matrix') renderMatrixView();
+      else renderCardView();
+      applyPrivacyVisibility();
+    }
+
+    function sortStudentList(list, sortMode) {
+      return [...list].sort((a, b) => {
+        if (sortMode === 'name') return a.name.localeCompare(b.name, 'ko');
+        if (sortMode === 'rank') return (a.prevRank || a.rank || 99) - (b.prevRank || b.rank || 99) || a.name.localeCompare(b.name, 'ko');
+        return (a.prevClass - b.prevClass) || ((a.prevRank || a.rank || 99) - (b.prevRank || b.rank || 99)) || a.name.localeCompare(b.name, 'ko');
+      });
+    }
+
+    function getStudentHighlightClasses(s, searchQuery, homonymSet) {
+      const isSelected = selectedStudentId === s.id;
+      const isPrevHl = selectedPrevClass !== null && s.prevClass === selectedPrevClass;
+      const isPrevDim = selectedPrevClass !== null && s.prevClass !== selectedPrevClass;
+      const isSearchMatch = searchQuery && s.name.includes(searchQuery);
+      const isSearchDim = searchQuery && !isSearchMatch;
+      const tagClass = selectedTagFilter
+        ? (matchesTagFilter(s, selectedTagFilter, homonymSet) ? `tag-hl-${selectedTagFilter}` : 'tag-dimmed')
+        : '';
+
+      return [
+        isSelected ? 'student-selected' : '',
+        isPrevHl ? 'prev-class-highlight' : '',
+        isPrevDim ? 'prev-class-dimmed' : '',
+        isSearchMatch ? 'ring-2 ring-sky-400 bg-sky-50' : '',
+        isSearchDim ? 'opacity-25' : '',
+        tagClass
+      ].filter(Boolean).join(' ');
+    }
+
+    function renderMatrixView() {
+      const table = document.getElementById('matrix-table');
+      const thead = document.getElementById('matrix-thead');
+      const tbody = document.getElementById('matrix-tbody');
+      const searchQuery = (document.getElementById('search-input')?.value || '').trim();
+      const sortMode = document.getElementById('sort-select')?.value || 'prevRank';
+      const homonymSet = getHomonymNameSet();
+
+      table.classList.toggle('matrix-fit-screen', fitScreen);
+      const prevClasses = [...new Set(assignedClasses.flat().map(s => s.prevClass))].sort((a, b) => a - b);
+
+      let headHtml = `<tr class="bg-slate-100 border-b-2 border-slate-300">
+        <th class="fit-prev-col sticky left-0 z-30 bg-slate-200/95 border-r-2 border-slate-300 px-2 py-2 text-center w-20 min-w-[76px] align-middle">
+          <div class="fit-prev-title font-display text-sm text-slate-800 whitespace-nowrap">${fitScreen ? '이전반' : '🎒 이전 학급'}</div>
+          ${fitScreen ? '' : '<div class="text-[10px] font-normal text-slate-500 mt-0.5">클릭 하이라이트</div>'}
+        </th>`;
+
+      assignedClasses.forEach((cls, cIdx) => {
+        const boys = cls.filter(s => s.gender === '남');
+        const girls = cls.filter(s => s.gender === '여');
+        const theme = PASTEL_THEMES[cIdx % PASTEL_THEMES.length];
+        const prevMatchCount = selectedPrevClass !== null
+          ? cls.filter(s => s.prevClass === selectedPrevClass).length
+          : 0;
+
+        headHtml += `
+          <th class="fit-header-cell border-r border-slate-200 p-1.5 bg-slate-50/95 ${fitScreen ? '' : 'min-w-[178px]'}">
+            <div class="flex items-center justify-center gap-0.5 mb-1 whitespace-nowrap">
+              <span class="fit-class-title font-display text-base text-slate-800">${fitScreen ? '' : theme.icon + ' '}${escapeHtml(getClassName(cIdx))}</span>
+              <span class="${fitScreen ? 'text-[10px]' : 'text-xs'} font-bold text-slate-600">(${cls.length})</span>
+              ${selectedPrevClass !== null ? `<span class="px-1 py-[1px] rounded bg-amber-400 text-amber-950 ${fitScreen ? 'text-[8px]' : 'text-[10px]'} font-extrabold">${selectedPrevClass}반:${prevMatchCount}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-2 ${fitScreen ? 'gap-0.5' : 'gap-1'} text-center">
+              <div class="rounded-lg bg-sky-50 border border-sky-200 ${fitScreen ? 'px-0.5 py-0.5' : 'px-1 py-1'}">
+                <div class="${fitScreen ? 'text-[9px]' : 'text-[10px]'} font-bold text-sky-700 whitespace-nowrap">남 <span class="${fitScreen ? 'text-[10px]' : 'text-xs'}">${boys.length}</span></div>
+                ${buildGenderSummaryBadges(boys)}
+              </div>
+              <div class="rounded-lg bg-rose-50 border border-rose-200 ${fitScreen ? 'px-0.5 py-0.5' : 'px-1 py-1'}">
+                <div class="${fitScreen ? 'text-[9px]' : 'text-[10px]'} font-bold text-rose-600 whitespace-nowrap">여 <span class="${fitScreen ? 'text-[10px]' : 'text-xs'}">${girls.length}</span></div>
+                ${buildGenderSummaryBadges(girls)}
+              </div>
+            </div>
+          </th>`;
+      });
+      thead.innerHTML = headHtml + `</tr>`;
+
+      tbody.innerHTML = '';
+      const tr = document.createElement('tr');
+
+      const th = document.createElement('th');
+      th.className = 'fit-prev-col sticky left-0 z-10 border-r-2 border-slate-300 px-1.5 py-2 bg-slate-100/95 align-top';
+      th.innerHTML = `
+        <div class="flex flex-col gap-1">
+          ${prevClasses.map(prevClass => {
+            const isSelected = selectedPrevClass === prevClass;
+            const prevTotal = assignedClasses.flat().filter(s => s.prevClass === prevClass).length;
+            return `
+              <button type="button" onclick="togglePrevClassHighlight(${prevClass})"
+                class="w-full rounded-lg border font-bold transition cursor-pointer ${
+                  fitScreen ? 'px-0.5 py-1 text-[10px]' : 'px-1.5 py-1.5 text-xs'
+                } ${
+                  isSelected
+                    ? 'bg-amber-300 border-amber-500 text-amber-950 shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-300'
+                }">
+                <div class="whitespace-nowrap">${fitScreen ? prevClass + '반' : '기존 ' + prevClass + '반'}</div>
+                <div class="${fitScreen ? 'text-[8px]' : 'text-[10px]'} font-medium opacity-75 whitespace-nowrap">${prevTotal}명</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      tr.appendChild(th);
+
+      assignedClasses.forEach((cls, cIdx) => {
+        const td = document.createElement('td');
+        td.className = 'fit-cell matrix-cell-drop border-r border-slate-200 p-1 bg-white align-top';
+        td.ondragover = (e) => { e.preventDefault(); td.classList.add('drag-over'); };
+        td.ondragleave = () => td.classList.remove('drag-over');
+        td.ondrop = (e) => {
+          e.preventDefault(); td.classList.remove('drag-over');
+          if (draggedStudentId) { moveStudentToClass(draggedStudentId, cIdx); draggedStudentId = null; }
+        };
+
+        const boys = sortStudentList(cls.filter(s => s.gender === '남'), sortMode);
+        const girls = sortStudentList(cls.filter(s => s.gender === '여'), sortMode);
+
+        const renderMiniCard = (s) => {
+          const hlClasses = getStudentHighlightClasses(s, searchQuery, homonymSet);
+          const badges = buildStudentColorBadges(s, homonymSet, true);
+          const rankText = s.prevRank ? `${s.prevClass}반${s.prevRank}등` : `${s.prevClass}반`;
+
+          return `
+            <div draggable="true" ondragstart="handleDragStart(event, '${s.id}')" ondragend="handleDragEnd(event)" onclick="handleStudentClick('${s.id}')"
+              class="fit-card student-card cursor-pointer rounded-lg border px-1.5 py-1 bg-white hover:border-sky-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden ${selectedStudentId === s.id ? '' : 'border-slate-200'} ${hlClasses}">
+              <div class="fit-name-row flex items-baseline justify-center gap-0.5 flex-wrap leading-tight text-center">
+                <span class="fit-name font-bold text-slate-800 text-[11px] whitespace-nowrap">${escapeHtml(s.name)}</span>
+                <span class="fit-rank text-[9px] text-slate-400 font-medium whitespace-nowrap">(${rankText})</span>
+              </div>
+              ${badges.length > 0 ? `<div class="privacy-item flex flex-wrap justify-center gap-0.5 mt-0.5">${badges.join('')}</div>` : ''}
+            </div>`;
+        };
+
+        td.innerHTML = `
+          <div class="grid grid-cols-2 ${fitScreen ? 'gap-0.5' : 'gap-1'} min-h-[120px]">
+            <div class="space-y-0.5 pr-0.5 border-r border-dashed border-slate-200 min-w-0">${boys.map(renderMiniCard).join('')}</div>
+            <div class="space-y-0.5 pl-0.5 min-w-0">${girls.map(renderMiniCard).join('')}</div>
+          </div>`;
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    }
+
+    function renderCardView() {
+      const prevListEl = document.getElementById('prev-classes-list');
+      const gridEl = document.getElementById('classes-grid');
+      const searchQuery = (document.getElementById('search-input')?.value || '').trim();
+      const sortMode = document.getElementById('sort-select')?.value || 'prevRank';
+      const homonymSet = getHomonymNameSet();
+
+      const prevClasses = [...new Set(assignedClasses.flat().map(s => s.prevClass))].sort((a, b) => a - b);
+      prevListEl.innerHTML = '';
+      prevClasses.forEach(prevClass => {
+        const count = assignedClasses.flat().filter(s => s.prevClass === prevClass).length;
+        const active = selectedPrevClass === prevClass;
+        const btn = document.createElement('button');
+        btn.className = `w-full px-2.5 py-2 rounded-xl text-xs font-bold border-2 transition flex items-center justify-between ${active ? 'bg-amber-100 border-amber-400 text-amber-900 shadow-sm' : 'bg-slate-50 border-slate-100 text-slate-600 hover:bg-amber-50 hover:border-amber-200'}`;
+        btn.onclick = () => togglePrevClassHighlight(prevClass);
+        btn.innerHTML = `<span>기존 ${prevClass}반</span><span class="text-[10px] opacity-75">${count}명</span>`;
+        prevListEl.appendChild(btn);
+      });
+
+      gridEl.innerHTML = '';
+      assignedClasses.forEach((cls, cIdx) => {
+        const theme = PASTEL_THEMES[cIdx % PASTEL_THEMES.length];
+        const boys = cls.filter(s => s.gender === '남').length;
+        const girls = cls.length - boys;
+        const highlightedInClass = selectedPrevClass !== null ? cls.filter(s => s.prevClass === selectedPrevClass).length : 0;
+        const sorted = sortStudentList(cls, sortMode);
+
+        const card = document.createElement('div');
+        card.className = 'class-dropzone print-break-inside-avoid bg-white rounded-2xl border-2 border-slate-100 shadow-sm flex flex-col overflow-hidden';
+        card.ondragover = (e) => { e.preventDefault(); card.classList.add('drag-over'); };
+        card.ondragleave = () => card.classList.remove('drag-over');
+        card.ondrop = (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (draggedStudentId) {
+            moveStudentToClass(draggedStudentId, cIdx);
+            draggedStudentId = null;
+          }
+        };
+
+        const headerHtml = `
+          <div class="px-3 py-2 border-b ${theme.header} flex items-center justify-between">
+            <div class="font-display text-base flex items-center gap-1">
+              <span>${theme.icon}</span> ${escapeHtml(getClassName(cIdx))}
+            </div>
+            <div class="flex items-center gap-1 text-[11px] font-bold">
+              ${selectedPrevClass !== null ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">${selectedPrevClass}반:${highlightedInClass}</span>` : ''}
+              <span>${cls.length}명</span>
+              <span class="text-sky-700">남${boys}</span>
+              <span class="text-rose-600">여${girls}</span>
+            </div>
+          </div>
+        `;
+
+        const listHtml = sorted.map(s => {
+          const hlClasses = getStudentHighlightClasses(s, searchQuery, homonymSet);
+          const badges = buildStudentColorBadges(s, homonymSet, true);
+          const rankText = s.prevRank ? `${s.prevClass}반${s.prevRank}등` : `${s.prevClass}반`;
+          const genderDot = s.gender === '남'
+            ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-500 inline-block"></span>'
+            : '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 inline-block"></span>';
+
+          return `
+            <div draggable="true"
+              ondragstart="handleDragStart(event, '${s.id}')"
+              ondragend="handleDragEnd(event)"
+              onclick="handleStudentClick('${s.id}')"
+              class="student-card cursor-pointer rounded-xl border px-2 py-1.5 bg-white hover:border-sky-400 ${selectedStudentId === s.id ? '' : 'border-slate-100'} ${hlClasses}">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5">
+                  ${genderDot}
+                  <span class="font-bold text-xs text-slate-800">${escapeHtml(s.name)}</span>
+                  <span class="text-[10px] text-slate-400">(${rankText})</span>
+                </div>
+                <div class="privacy-item flex flex-wrap justify-end gap-0.5">${badges.join('')}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          ${headerHtml}
+          <div class="student-list-scroll p-2 space-y-1 max-h-[340px] overflow-y-auto bg-slate-50/40 flex-1">
+            ${listHtml}
+          </div>
+        `;
+        gridEl.appendChild(card);
+      });
+    }
+
+    // ==============================
+    // 드래그 & 클릭 맞바꾸기
+    // ==============================
+    function findStudentPosition(studentId) {
+      for (let c = 0; c < assignedClasses.length; c++) {
+        const idx = assignedClasses[c].findIndex(s => s.id === studentId);
+        if (idx !== -1) return { classIdx: c, studentIdx: idx };
+      }
+      return null;
+    }
+
+    function handleDragStart(event, studentId) {
+      draggedStudentId = studentId;
+      event.dataTransfer.effectAllowed = 'move';
+      event.currentTarget.classList.add('dragging');
+    }
+
+    function handleDragEnd(event) {
+      event.currentTarget.classList.remove('dragging');
+      draggedStudentId = null;
+    }
+
+    function moveStudentToClass(studentId, targetClassIdx) {
+      const pos = findStudentPosition(studentId);
+      if (!pos || pos.classIdx === targetClassIdx) return;
+
+      const [student] = assignedClasses[pos.classIdx].splice(pos.studentIdx, 1);
+      assignedClasses[targetClassIdx].push(student);
+      selectedStudentId = null;
+      renderAll();
+      showToast(`🚚 ${student.name} 학생을 ${getClassName(targetClassIdx)}(으)로 이동했습니다.`, 'info');
+    }
+
+    function handleStudentClick(studentId) {
+      if (!selectedStudentId) {
+        selectedStudentId = studentId;
+        renderClasses();
+        return;
+      }
+
+      if (selectedStudentId === studentId) {
+        selectedStudentId = null;
+        renderClasses();
+        return;
+      }
+
+      const posA = findStudentPosition(selectedStudentId);
+      const posB = findStudentPosition(studentId);
+      if (!posA || !posB) {
+        selectedStudentId = null;
+        renderClasses();
+        return;
+      }
+
+      const studentA = assignedClasses[posA.classIdx][posA.studentIdx];
+      const studentB = assignedClasses[posB.classIdx][posB.studentIdx];
+      assignedClasses[posA.classIdx][posA.studentIdx] = studentB;
+      assignedClasses[posB.classIdx][posB.studentIdx] = studentA;
+
+      selectedStudentId = null;
+      renderAll();
+      showToast(`🔄 ${studentA.name} ↔ ${studentB.name} 학생을 맞바꿨습니다!`, 'success');
+    }
+
+    // ==============================
+    // 엑셀 내보내기 & 학생 추가
+    // ==============================
+    function openExportModal() {
+      if (assignedClasses.length === 0) {
+        showToast('먼저 반편성을 실행하거나 기존 결과를 불러와 주세요!', 'warning');
+        return;
+      }
+      openModal('export-modal');
+    }
+
+    function exportExcel(mode) {
+      const wb = XLSX.utils.book_new();
+      const allRows = [];
+
+      assignedClasses.forEach((cls, cIdx) => {
+        const className = getClassName(cIdx);
+        const sorted = [...cls].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        const sheetRows = sorted.map((s, idx) => {
+          if (mode === 'teacher') {
+            return {
+              '진급 반': className,
+              '번호': idx + 1,
+              '이름': s.name,
+              '성별': s.gender,
+              '기존 반': s.prevClass,
+              '등수': s.prevRank || s.rank || '',
+              '특수학생': s.special ? 'O' : '',
+              '문제행동': s.behavior ? 'O' : '',
+              '기초학력': s.basic ? 'O' : '',
+              '학교폭력': s.violence ? 'O' : '',
+              '쌍생아': s.twin ? 'O' : '',
+              '전출예정': s.transfer ? 'O' : '',
+              '분리대상': (s.separateFrom || []).join(', '),
+              '비고': s.memo || ''
+            };
+          } else {
+            return {
+              '진급 반': className,
+              '번호': idx + 1,
+              '이름': s.name,
+              '성별': s.gender,
+              '기존 반': `${s.prevClass}반`
+            };
+          }
+        });
+
+        allRows.push(...sheetRows);
+        const ws = XLSX.utils.json_to_sheet(sheetRows);
+        XLSX.utils.book_append_sheet(wb, ws, className.slice(0, 31));
+      });
+
+      const wsAll = XLSX.utils.json_to_sheet(allRows);
+      XLSX.utils.book_append_sheet(wb, wsAll, '전체통합명단');
+
+      const fileName = mode === 'teacher' ? '새싹_반편성_교사용상세본.xlsx' : '새싹_반편성_게시용명단.xlsx';
+      XLSX.writeFile(wb, fileName);
+      closeModal('export-modal');
+      showToast(`📥 ${fileName} 파일을 저장했습니다!`, 'success');
+    }
+
+    function openAddStudentModal() {
+      openModal('add-student-modal');
+    }
+
+    function handleAddStudent(event) {
+      event.preventDefault();
+      const name = document.getElementById('new-name').value.trim();
+      const gender = document.getElementById('new-gender').value;
+      const prevClass = parseInt(document.getElementById('new-prevClass').value, 10) || 1;
+      const rank = parseInt(document.getElementById('new-rank').value, 10) || 1;
+      const special = document.getElementById('new-special').checked;
+      const behavior = document.getElementById('new-behavior').checked;
+      const basic = document.getElementById('new-basic').checked;
+      const violence = document.getElementById('new-violence').checked;
+      const twin = document.getElementById('new-twin').checked;
+      const transfer = document.getElementById('new-transfer').checked;
+      const sepRaw = document.getElementById('new-separate').value.trim();
+      const separateFrom = sepRaw ? sepRaw.split(/[,/]/).map(s => s.trim()).filter(Boolean) : [];
+      const memo = document.getElementById('new-memo').value.trim();
+
+      allStudents.push({
+        id: `M${Date.now()}`,
+        name, gender, prevClass, rank, prevRank: rank,
+        special, behavior, basic, violence, twin, transfer,
+        separateFrom, memo
+      });
+
+      syncBidirectionalSeparation();
+      document.getElementById('uploaded-filename').textContent = `현재 불러온 학생: 총 ${allStudents.length}명`;
+      document.getElementById('add-student-form').reset();
+      closeModal('add-student-modal');
+      showToast(`➕ ${name} 학생이 추가되었습니다! 반편성을 실행해 반영해 주세요.`, 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const statusEl = document.getElementById('env-status-text');
+      const badgeEl = document.getElementById('env-badge');
+      if (isGasEnv()) {
+        if (statusEl) statusEl.textContent = '✅ 구글 스프레드시트 실시간 연동 활성화됨';
+        if (badgeEl) badgeEl.textContent = 'GAS 웹 앱';
+      }
+      updateLocalDraftUI();
+    });
+  </script>
+</body>
+</html>
